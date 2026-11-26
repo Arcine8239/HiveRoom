@@ -1,0 +1,23 @@
+{
+  "seat": "archivist",
+  "model": "{{models.archivist.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "diagram-design"
+  ],
+  "required": [
+    "caveman"
+  ],
+  "clis": [],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "ar",
+      "name": "Archivist",
+      "model": "{{models.archivist.lead}}"
+    }
+  ]
+}

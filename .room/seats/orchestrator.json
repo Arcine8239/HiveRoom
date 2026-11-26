@@ -1,0 +1,20 @@
+{
+  "seat": "orchestrator",
+  "model": "{{models.orchestrator.lead}}",
+  "narrow": false,
+  "alwaysOn": true,
+  "skills": [
+    "task-observer",
+    "find-skills"
+  ],
+  "clis": [],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "orc",
+      "name": "Orchestrator",
+      "model": "{{models.orchestrator.lead}}"
+    }
+  ]
+}

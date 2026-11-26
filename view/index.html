@@ -1,0 +1,1105 @@
+<title>HiveRoom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* The Room View (spec §10). Layout: a heading row with the animation toggle, then the stage (a status bar over one wide pixel-art
+   scene drawn on a canvas, with the pop-up and notes laid over it), then the legend. The scene is its own warm-night world;
+   the page around it follows the viewer's theme. The floor plan is written into #room-layout by scripts/room/view/build.mjs. */
+:root {
+  --bg: #f1efec; --fg: #1d1a1f; --muted: #5f5a63; --line: #dcd6cf; --card: #ffffff; --accent: #8a4b62; --on-accent: #ffffff;
+  --ink: #231b20; --night: #1b1418; --cream: #f6e7d3; --lamp: #ffd27a; --sand: #d9c7b0; --dim: #b9a690;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --pixel: "Silkscreen", ui-monospace, monospace;
+  --pixel-body: "Pixelify Sans", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141115; --fg: #efe7ea; --muted: #a59ba3; --line: #2e272d; --card: #1c171b; --accent: #e29ab4; --on-accent: #1d1a1f; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #141115; --fg: #efe7ea; --muted: #a59ba3; --line: #2e272d; --card: #1c171b; --accent: #e29ab4; --on-accent: #1d1a1f; color-scheme: dark }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); color: var(--fg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); }
+::selection { background: var(--accent); color: var(--on-accent); }
+main { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.head > div { min-width: 0; flex: 1 1 32rem; }
+h1 { font: 700 clamp(26px, 4vw, 38px)/1.1 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 8px 0 0; text-wrap: pretty; }
+.play { flex: none; display: inline-flex; align-items: center; gap: 9px; font: 600 14px/1 var(--body); color: var(--fg); background: var(--card);
+  border: 1.5px solid var(--line); border-radius: 999px; padding: 10px 16px 10px 13px; cursor: pointer;
+  transition: background-color .2s cubic-bezier(.16,1,.3,1), border-color .2s cubic-bezier(.16,1,.3,1), color .2s; }
+.play svg { width: 12px; height: 12px; flex: none; }
+.play:hover { border-color: var(--muted); }
+.play[data-playing="false"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.play[data-playing="false"]:hover { filter: brightness(1.08); }
+.play:focus-visible, .pop .x:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+.stage { position: relative; min-width: 0; border-radius: 10px; overflow: hidden; background: var(--ink);
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 40px rgba(0,0,0,.25); }
+.bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 18px; padding: 9px 12px 8px;
+  background: var(--night); color: var(--cream); border-bottom: 3px solid #2b2230; font: 11px/1.35 var(--pixel); letter-spacing: .05em; text-transform: uppercase; }
+.bar p { margin: 0; }
+.bar .hud, .bar .hint { margin-right: auto; }
+.hud { font-variant-numeric: tabular-nums; }
+.hud span { white-space: nowrap; }
+.live { display: inline-flex; align-items: center; gap: 7px; color: var(--dim); }
+.live i { width: 7px; height: 7px; flex: none; background: #6d6f86; }
+.live[data-state="live"] { color: var(--cream); }
+.live[data-state="live"] i { background: #7dff8a; box-shadow: 0 0 0 2px rgba(125,255,138,.16); }
+.live[data-state="connecting"] i, .live[data-state="stalled"] i { background: var(--lamp); }
+@media (prefers-reduced-motion: no-preference) { .live[data-state="connecting"] i { animation: blink 1.2s steps(2, jump-none) infinite; } }
+@keyframes blink { 50% { opacity: .25; } }
+
+.scene { position: relative; width: 100%; min-width: 0; aspect-ratio: 544 / 320; min-height: 512px; overflow: hidden; touch-action: pan-y; cursor: default;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.scene canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.scene.can-pan { cursor: grab; }
+.scene.panning { cursor: grabbing; }
+.scene.over-bot { cursor: pointer; }
+.scene:has(.roster button:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 0 0 2px var(--lamp); }
+.roster { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; }
+
+.pop { position: absolute; z-index: 3; width: min(280px, calc(100% - 24px)); background: var(--ink); color: var(--cream);
+  border: 3px solid var(--cream); box-shadow: 0 0 0 3px var(--ink), 6px 6px 0 3px rgba(0,0,0,.35);
+  padding: 10px 12px 12px; font: 14px/1.4 var(--pixel-body); cursor: default; transform: translate(-50%, calc(-100% - 6px));
+  max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+.pop.below { transform: translate(-50%, 6px); }
+.pop h2 { font: 13px/1.25 var(--pixel); margin: 0 30px 6px 0; letter-spacing: .03em; color: var(--lamp); overflow-wrap: anywhere; }
+.pop p { margin: 0; }
+.pop .meta { display: flex; gap: 7px; align-items: center; font-size: 13px; color: var(--sand); }
+.pop .chip { width: 10px; height: 10px; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.pop .state { display: flex; gap: 7px; align-items: center; margin: 9px 0 5px; font: 11px/1.2 var(--pixel); letter-spacing: .05em; text-transform: uppercase; }
+.pop .led { width: 8px; height: 8px; flex: none; }
+.pop .act { text-wrap: pretty; overflow-wrap: anywhere; max-height: 9.8em; overflow-y: auto; overscroll-behavior: contain; }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed rgba(246,231,211,.28); font-size: 12px; }
+.pop dl:empty { display: none; }
+.pop dt { color: var(--dim); }
+.pop dd { margin: 0; color: var(--cream); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pop .x { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0;
+  background: none; color: var(--cream); cursor: pointer; }
+.pop .x svg { width: 11px; height: 11px; }
+.pop .x:hover { color: var(--lamp); }
+
+.card { position: absolute; z-index: 2; left: 50%; top: 67.5%; transform: translate(-50%, -50%); width: min(286px, calc(100% - 32px));
+  margin: 0; background: var(--ink); color: var(--cream); border: 3px solid var(--cream); box-shadow: 0 0 0 3px var(--ink), 6px 6px 0 3px rgba(0,0,0,.35);
+  padding: 13px 16px 14px; font: 15px/1.45 var(--pixel-body); text-align: center; text-wrap: balance; pointer-events: none; }
+.card[hidden] { display: none; }
+.bar .hint { color: var(--lamp); }
+.bar .hint[hidden] { display: none; }
+
+.key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 32px; margin-top: 4px; }
+.key h2 { font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.key li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.45; }
+.sw { width: 12px; height: 12px; flex: none; transform: translateY(1px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.note { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; margin: 0; max-width: 90ch; }
+@media (max-width: 560px) {
+  body { padding-top: 18px; }
+  .bar { letter-spacing: .02em; padding: 8px 10px 7px; }
+  .play { padding: 9px 14px 9px 11px; }
+}
+.msgs { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.msgs h2 { font: 700 18px/1.2 var(--display); margin: 0 0 8px; }
+.msgs-empty { color: var(--muted); margin: 0; }
+.msglist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 340px; overflow: auto; }
+.msglist li { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
+.msglist li:first-child { border-top: 0; }
+.msglist time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.msglist .route { font-weight: 600; overflow-wrap: anywhere; }
+.msglist .kind { font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); justify-self: start; }
+.msglist .kind[data-kind="blocker"], .msglist .kind[data-kind="question"] { border-color: var(--accent); color: var(--accent); }
+.msglist .body { grid-column: 1 / -1; color: var(--fg); overflow-wrap: anywhere; font-size: 14px; }
+.msglist .ruflo { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+</style>
+
+<main>
+  <header class="head">
+    <div>
+      <h1>HiveRoom</h1>
+      <p class="lede">Every bot is one agent and every table is a team. Click a bot, or the brain in the middle, to see what it's doing. Everything here is read live from the board.</p>
+    </div>
+    <button id="play" class="play" type="button" data-playing="true"><svg viewBox="0 0 6 6" aria-hidden="true" shape-rendering="crispEdges"><path id="play-glyph" fill="currentColor" d="M0 0h2v6H0zM4 0h2v6H4z"/></svg><span>Pause animations</span></button>
+  </header>
+
+  <section class="stage" aria-label="The room">
+    <div class="bar">
+      <p class="hud" id="hud">Sessions – · – queued · Deploy lock unknown</p>
+      <p class="hint" id="hint" hidden>Drag to look around</p>
+      <p class="live" id="live" data-state="connecting" role="status"><i></i><span>Connecting to the board</span></p>
+    </div>
+    <div class="scene" id="scene">
+      <canvas id="room" role="img" aria-label="A pixel-art office: every agent at its team's table, with the Graphify brain in the middle"></canvas>
+      <ul class="roster" id="roster" aria-label="Everyone in the room"></ul>
+      <div class="card" id="card" hidden>
+        <p id="empty" hidden>The room is empty. Seats appear here when they start.</p>
+        <p id="offline" hidden>The board can't be read in this view. Open the board from its own link to see the room live.</p>
+        <p id="broken" hidden>This page is missing its floor plan. Run node scripts/room/view/build.mjs and publish it again.</p>
+      </div>
+      <div class="pop" id="pop" role="dialog" aria-labelledby="pop-name" hidden>
+        <button class="x" type="button" aria-label="Close"><svg viewBox="0 0 7 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg></button>
+        <h2 id="pop-name"></h2>
+        <p class="meta"><i class="chip"></i><span></span></p>
+        <p class="state"><i class="led"></i><span></span></p>
+        <p class="act"></p>
+        <dl></dl>
+      </div>
+    </div>
+  </section>
+
+  <div class="key">
+    <div>
+      <h2>Colour is the tier</h2>
+      <ul>
+        <li><i class="sw" style="background:#b48cff"></i>Deep tier, wearing a crown</li>
+        <li><i class="sw" style="background:#6cc4ff"></i>Standard tier</li>
+        <li><i class="sw" style="background:#8de39a"></i>Light tier</li>
+        <li><i class="sw" style="background:#ff9db0"></i>You, at the orchestrator</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What the animations mean</h2>
+      <ul>
+        <li><i class="sw" style="background:#7dff8a"></i>Green antenna, typing sparks and lit monitors: working</li>
+        <li><i class="sw" style="background:#58f0ff"></i>Walks to the brain and carries a pink orb back: reading the Graphify map</li>
+        <li><i class="sw" style="background:#f6e7d3"></i>Envelope flying between bots: a message on the board</li>
+        <li><i class="sw" style="background:#ffcf4a"></i>Hourglass: waiting. Gold lock: holding the deploy lock</li>
+        <li><i class="sw" style="background:#4a4450"></i>Floating Z's: finished its work, session still open</li>
+        <li><i class="sw" style="background:#6a5f66"></i>Grey, eyes shut: session closed, or not started</li>
+        <li><i class="sw" style="background:#a87148"></i>A parcel out the door: a deploy going live</li>
+      </ul>
+    </div>
+  </div>
+  <section class="msgs" aria-label="Message board">
+    <h2>Message board</h2>
+    <p class="msgs-empty" id="msgs-empty">No messages yet. Seats post here with <code>room msg send</code>.</p>
+    <ol class="msglist" id="msglist"></ol>
+  </section>
+  <p class="note" id="note">Only what happens after you open this page is animated, so nothing from earlier is replayed.</p>
+</main>
+
+<script type="application/json" id="room-layout">{"v":1,"project":"Your project","sign":"YOUR PROJECT HQ","sessionCap":8,"timeZone":"UTC","world":{"w":544,"h":320},"brain":{"x":272,"y":146},"door":{"x":272,"y":312},"corridors":[112,232],"approaches":[{"x":248,"y":156},{"x":296,"y":156},{"x":272,"y":130}],"decor":[{"kind":"plant","x":13,"y":32,"w":11,"h":14},{"kind":"plant","x":521,"y":32,"w":11,"h":14},{"kind":"plant","x":13,"y":286,"w":11,"h":14},{"kind":"plant","x":521,"y":286,"w":11,"h":14},{"kind":"plant","x":209,"y":32,"w":11,"h":14},{"kind":"plant","x":325,"y":32,"w":11,"h":14},{"kind":"couch","x":150,"y":138,"w":34,"h":14},{"kind":"coffee","x":194,"y":128,"w":10,"h":14},{"kind":"shelf","x":322,"y":146,"w":16,"h":22}],"seats":[{"seat":"orchestrator","name":"Orchestrator","table":"orchestrator","alwaysOn":true},{"seat":"planner","name":"Planner","table":"planner","alwaysOn":true},{"seat":"chief-of-staff","name":"Chief of staff","table":"planner","alwaysOn":true},{"seat":"archivist","name":"Archivist","table":"archivist","alwaysOn":false},{"seat":"brainstorm","name":"Brainstorm","table":"brainstorm","alwaysOn":false},{"seat":"plan-critic","name":"Plan critic","table":"brainstorm","alwaysOn":false},{"seat":"researcher","name":"Researcher","table":"researcher","alwaysOn":false},{"seat":"efficiency","name":"Efficiency team","table":"efficiency","alwaysOn":false},{"seat":"prod-manager","name":"Prod manager","table":"prod-manager","alwaysOn":false},{"seat":"prod-frontend","name":"Prod frontend","table":"prod-frontend","alwaysOn":false},{"seat":"prod-backend","name":"Prod backend and data","table":"prod-backend","alwaysOn":false},{"seat":"prod-ai","name":"Prod AI layer","table":"prod-ai","alwaysOn":false},{"seat":"verification","name":"Verification","table":"verification","alwaysOn":false},{"seat":"integrator","name":"Integrator","table":"integrator","alwaysOn":false}],"tables":[{"id":"orchestrator","seats":["orchestrator"],"label":"ORCHESTRATOR","kind":"counter","x":272,"y":268,"w":62,"h":10,"r":0,"rack":null,"monitors":false,"papers":false,"sandbox":false,"spares":[{"x":254,"y":264,"row":"back"},{"x":290,"y":264,"row":"back"}],"rug":{"x":235,"y":242,"w":74,"h":59,"fill":"#5b3b46","edge":"#6e4a57"}},{"id":"planner","seats":["planner","chief-of-staff"],"label":"PLANNER + CHIEF OF STAFF","kind":"rect","x":272,"y":66,"w":40,"h":14,"r":0,"rack":null,"monitors":false,"papers":true,"sandbox":false,"spares":[{"x":263,"y":86,"row":"front"},{"x":281,"y":86,"row":"front"}],"rug":{"x":246,"y":39,"w":52,"h":54,"fill":"#5b3b46","edge":"#6e4a57"}},{"id":"archivist","seats":["archivist"],"label":null,"kind":"standing","x":310,"y":174,"w":0,"h":0,"r":0,"rack":null,"monitors":false,"papers":false,"sandbox":false,"spares":[],"rug":null},{"id":"brainstorm","seats":["brainstorm","plan-critic"],"label":"BRAINSTORM + PLAN CRITIC","kind":"round","x":84,"y":78,"w":26,"h":26,"r":13,"rack":null,"monitors":false,"papers":false,"sandbox":false,"spares":[{"x":72,"y":67,"row":"back"},{"x":96,"y":67,"row":"back"},{"x":72,"y":98,"row":"front"},{"x":96,"y":98,"row":"front"}],"rug":{"x":61,"y":42,"w":46,"h":66,"fill":"#3e4a6b","edge":"#4c5a80"}},{"id":"researcher","seats":["researcher"],"label":"RESEARCHER","kind":"rect","x":84,"y":166,"w":40,"h":14,"r":0,"rack":null,"monitors":false,"papers":true,"sandbox":false,"spares":[{"x":75,"y":186,"row":"front"},{"x":93,"y":186,"row":"front"}],"rug":{"x":58,"y":139,"w":52,"h":54,"fill":"#3b5a4e","edge":"#486b5d"}},{"id":"efficiency","seats":["efficiency"],"label":"EFFICIENCY TEAM","kind":"rect","x":180,"y":262,"w":40,"h":14,"r":0,"rack":null,"monitors":false,"papers":true,"sandbox":false,"spares":[{"x":171,"y":282,"row":"front"},{"x":189,"y":282,"row":"front"}],"rug":{"x":154,"y":235,"w":52,"h":54,"fill":"#5a4a2e","edge":"#6b5a38"}},{"id":"prod-manager","seats":["prod-manager"],"label":"PROD MANAGER","kind":"standing","x":372,"y":128,"w":0,"h":0,"r":0,"rack":null,"monitors":false,"papers":false,"sandbox":false,"spares":[{"x":388,"y":128,"row":"back"},{"x":356,"y":128,"row":"back"}],"rug":null},{"id":"prod-frontend","seats":["prod-frontend"],"label":"PROD FRONTEND","kind":"rect","x":460,"y":76,"w":40,"h":14,"r":0,"rack":null,"monitors":true,"papers":false,"sandbox":false,"spares":[{"x":451,"y":96,"row":"front"},{"x":469,"y":96,"row":"front"}],"rug":{"x":434,"y":49,"w":52,"h":54,"fill":"#2f4f5f","edge":"#3b6073"}},{"id":"prod-backend","seats":["prod-backend"],"label":"PROD BACKEND AND DATA","kind":"rect","x":460,"y":166,"w":40,"h":14,"r":0,"rack":null,"monitors":true,"papers":false,"sandbox":false,"spares":[{"x":451,"y":186,"row":"front"},{"x":469,"y":186,"row":"front"}],"rug":{"x":434,"y":139,"w":52,"h":54,"fill":"#2f4f5f","edge":"#3b6073"}},{"id":"prod-ai","seats":["prod-ai"],"label":"PROD AI LAYER","kind":"rect","x":460,"y":262,"w":40,"h":14,"r":0,"rack":null,"monitors":true,"papers":false,"sandbox":false,"spares":[{"x":451,"y":282,"row":"front"},{"x":469,"y":282,"row":"front"}],"rug":{"x":434,"y":235,"w":52,"h":54,"fill":"#2f4f5f","edge":"#3b6073"}},{"id":"verification","seats":["verification"],"label":"VERIFICATION","kind":"rect","x":372,"y":206,"w":40,"h":14,"r":0,"rack":null,"monitors":true,"papers":false,"sandbox":false,"spares":[{"x":363,"y":226,"row":"front"},{"x":381,"y":226,"row":"front"}],"rug":{"x":346,"y":179,"w":52,"h":54,"fill":"#5a3550","edge":"#6b4262"}},{"id":"integrator","seats":["integrator"],"label":"INTEGRATOR","kind":"console","x":356,"y":286,"w":30,"h":10,"r":0,"rack":{"x":392,"y":262,"w":12,"h":32},"monitors":false,"papers":false,"sandbox":false,"spares":[{"x":338,"y":282,"row":"back"},{"x":374,"y":282,"row":"back"}],"rug":{"x":327,"y":256,"w":83,"h":44,"fill":"#33343a","edge":"#41434a"}}],"agents":[{"id":"orc","name":"Orchestrator","model":"deep","seat":"orchestrator","table":"orchestrator","x":272,"y":264,"row":"back"},{"id":"pl","name":"Planner","model":"deep","seat":"planner","table":"planner","x":263,"y":61,"row":"back"},{"id":"cos","name":"Chief of staff","model":"standard","seat":"chief-of-staff","table":"planner","x":281,"y":61,"row":"back"},{"id":"ar","name":"Archivist","model":"standard","seat":"archivist","table":"archivist","x":310,"y":174,"row":"back"},{"id":"bs","name":"Council chair","model":"standard","seat":"brainstorm","table":"brainstorm","x":84,"y":64,"row":"back"},{"id":"pc","name":"Plan critic","model":"deep","seat":"plan-critic","table":"brainstorm","x":84,"y":101,"row":"front"},{"id":"rs","name":"Researcher","model":"standard","seat":"researcher","table":"researcher","x":84,"y":161,"row":"back"},{"id":"ef","name":"Efficiency planner","model":"standard","seat":"efficiency","table":"efficiency","x":180,"y":257,"row":"back"},{"id":"pm","name":"Prod manager","model":"standard","seat":"prod-manager","table":"prod-manager","x":372,"y":128,"row":"back"},{"id":"fe1","name":"Frontend lead","model":"deep","seat":"prod-frontend","table":"prod-frontend","x":460,"y":71,"row":"back"},{"id":"be1","name":"Backend lead","model":"standard","seat":"prod-backend","table":"prod-backend","x":460,"y":161,"row":"back"},{"id":"ai1","name":"AI lead","model":"standard","seat":"prod-ai","table":"prod-ai","x":460,"y":257,"row":"back"},{"id":"vf","name":"App tester","model":"standard","seat":"verification","table":"verification","x":372,"y":201,"row":"back"},{"id":"in","name":"Integrator","model":"standard","seat":"integrator","table":"integrator","x":356,"y":282,"row":"back"}],"owner":{"x":272,"y":294,"table":"orchestrator"},"schemas":{"agents":{"required":["id","seat","model","session","state","activity"],"optional":["parent","name"],"oneOf":{"model":["deep","standard","light","human"]}},"sessions":{"required":["id","seat","task","agents","started","state"],"oneOf":{}},"events":{"required":["agent","kind","detail","at"],"oneOf":{"kind":["map_read","file_read","message","state","deploy"]}},"messages":{"required":["task","from","to","kind","body"],"optional":["rufloTask","files","at","ack"],"oneOf":{"kind":["handoff","question","reply","report","blocker","wrap-up"]}},"locks":{"required":[],"oneOf":{}},"tasks":{"required":["id","title","seat","status","branch","plan","userApproved","lane"],"optional":["request","userWords","rufloTask"],"oneOf":{"lane":["full","fast"]}}}}</script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const scene = $("scene"), canvas = $("room"), ctx = canvas.getContext("2d");
+  const pop = $("pop"), hint = $("hint"), playBtn = $("play"), hud = $("hud"), live = $("live"), card = $("card"), roster = $("roster");
+
+  // ---------- the floor plan (written by scripts/room/view/build.mjs) ----------
+  let L = null;
+  try { L = JSON.parse($("room-layout").textContent); } catch { L = null; }
+  if (!L || !L.world || !Array.isArray(L.agents) || !Array.isArray(L.tables)) {
+    card.hidden = false; $("broken").hidden = false; live.dataset.state = "absent"; live.lastElementChild.textContent = "No floor plan";
+    playBtn.hidden = true;
+    return;
+  }
+
+  const W = L.world.w, H = L.world.h, BRAIN = L.brain, DOOR = L.door;
+  const MAX_WALKERS = 3, MAX_QUEUE = 12, MAX_ENVELOPES = 8, MAX_PARCELS = 3, WALK_SPEED = 46, READ_TIME = 1.4;
+  const MODEL = {
+    deep: { c: "#b48cff", d: "#7e58d6", name: "Deep tier" }, standard: { c: "#6cc4ff", d: "#3a8fd0", name: "Standard tier" },
+    light: { c: "#8de39a", d: "#4fae5f", name: "Light tier" }, human: { c: "#ff9db0", d: "#d0607a", name: "Human" },
+  };
+  const mix = (a, b, t) => {
+    const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
+    return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  };
+  const GHOST = Object.fromEntries(Object.entries(MODEL).map(([k, m]) => [k, { c: mix(m.c, "#6a5f66", 0.66), d: mix(m.d, "#4a4048", 0.66) }]));
+  const TIP = { work: "#7dff8a", wait: "#ffcf4a", talk: "#ffffff", rest: "#4a4450", off: "#3a3440", unknown: "#8a8494", map: "#58f0ff" };
+  const STATE_WORD = { work: "Working", wait: "Waiting", talk: "Talking", rest: "Resting", off: "Not started", unknown: "Unknown" };
+  /** The state in words. Grey with a session means that session is closed, not that the seat never started. */
+  const wordOf = (o) => (o.state === "off" && o.session ? "Session closed" : STATE_WORD[o.state] || "Unknown");
+  const CAPS = ["#e0685a", "#5ab0e0", "#e0c45a", "#7fd07a", "#d07ac4"];
+  const STATES = {
+    working: "work", work: "work", busy: "work", running: "work", active: "work", deploying: "work", building: "work",
+    waiting: "wait", wait: "wait", blocked: "wait", queued: "wait", paused: "wait",
+    resting: "rest", rest: "rest", idle: "rest", sleeping: "rest", closed: "rest", done: "rest", stopped: "rest",
+    talking: "talk", talk: "talk",
+  };
+  // Board strings are looked up with Object.hasOwn, so "constructor" or "__proto__" never reach the prototype.
+  // A state the room doesn't know is shown as unknown, never as working.
+  const normState = (s) => { if (typeof s !== "string") return null; const k = s.trim().toLowerCase(); return Object.hasOwn(STATES, k) ? STATES[k] : "unknown"; };
+  const modelKey = (m) => (typeof m === "string" && Object.hasOwn(MODEL, m) ? m : null);
+  /** Board text for display: strings as they are, finite numbers as digits, anything else as nothing. Never calls a document's own toString. */
+  const text = (v) => (typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "");
+  const clip = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+  const isClosed = (s) => typeof s === "string" && /^(closed|done|ended|archived|stopped|failed)$/i.test(s.trim());
+  /** A session that is over: closed or archived. Its bots go grey, the same look as not started. */
+  const isEnded = (s) => typeof s === "string" && /^(closed|ended|archived|stopped|failed)$/i.test(s.trim());
+  /** A session or agent row that says the work is finished (handed off) while the session may still be open. */
+  const isFinished = (s) => typeof s === "string" && /^(done|resting|rest|idle|sleeping)$/i.test(s.trim());
+  const isQueued = (s) => typeof s === "string" && /^queued$/i.test(s.trim());
+  /** Whether a session counts toward the cap: its state is `running` or `closing`. The one definition, in the room rules ("Sessions") and the chief of staff's file. */
+  const countsToCap = (s) => typeof s === "string" && /^(running|closing)$/i.test(s.trim());
+  const place = String(L.timeZone || "UTC").split("/").pop().replace(/_/g, " ");
+
+  // ---------- time ----------
+  const fmt = (opts) => { try { return new Intl.DateTimeFormat("en-AU", { timeZone: L.timeZone, ...opts }); } catch { return new Intl.DateTimeFormat("en-AU", opts); } };
+  const dayFmt = fmt({ year: "numeric", month: "2-digit", day: "2-digit" }), clockFmt = fmt({ hour: "numeric", minute: "2-digit" });
+  const dayKey = (ms) => dayFmt.format(new Date(ms));
+  const timeOf = (v) => { const t = typeof v === "string" || typeof v === "number" ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+  const span = (ms) => { const m = Math.floor(Math.max(0, ms) / 60000); return m < 1 ? "under a minute" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const ago = (ms) => { const s = (Date.now() - ms) / 1000; return s < 45 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : `at ${clockFmt.format(new Date(ms))}`; };
+
+  // ---------- the people ----------
+  const tables = new Map(L.tables.map((t) => [t.id, t]));
+  const seatOf = new Map((L.seats || []).map((s) => [s.seat, s]));
+  let seq = 0;
+  const makeBot = (a, extra = {}) => ({
+    id: a.id, name: a.name || a.id, baseName: a.name || a.id, model: modelKey(a.model) || "standard", baseModel: modelKey(a.model) || "standard", rawState: "",
+    seat: a.seat, table: tables.get(a.table) || null, home: { x: a.x, y: a.y }, row: a.row || "back", look: a.look || null, tint: a.tint || 0,
+    x: a.x, y: a.y, mode: "seat", path: null, seg: 0, timer: 0, carry: false, flash: 0, phase: (seq++ * 0.37) % 1,
+    ap: -1, read: null, pending: null, doc: null, session: null, state: "off", override: null, guest: false, born: 0, leaving: 0, ...extra,
+  });
+  const BOTS = L.agents.map((a) => makeBot(a));
+  const BY = new Map(BOTS.map((b) => [b.id, b]));
+  const guests = new Map(), overflow = new Map();
+  const OWNER = L.owner ? { id: "owner", name: "You", model: "human", x: L.owner.x, y: L.owner.y, home: { x: L.owner.x, y: L.owner.y }, mode: "seat", phase: 0.5, flash: 0, state: "off", table: tables.get(L.owner.table) } : null;
+  const everyone = () => [...BOTS, ...guests.values()];
+
+  // ---------- the board ----------
+  const board = { agents: new Map(), sessions: new Map(), locks: new Map(), queued: new Set(), events: new Map(), messages: new Map(), heardEvents: new Set(), heardMessages: new Set() };
+  /** Whether a document id was seen before; remembers it if not. Bounded, for a page left open for days. */
+  const heard = (set, id) => {
+    if (set.has(id)) return true;
+    if (set.size > 20000) set.delete(set.values().next().value);
+    set.add(id);
+    return false;
+  };
+  let status = "connecting", ready = false, readsToday = new Map(), lastRead = null, brainReadsToday = 0, today = dayKey(Date.now());
+  let logicError = null;
+  /** Runs one piece of the room's logic; if it throws, the error is recorded and everything else carries on (as layer() does for drawing). */
+  const guard = (name, fn) => { try { return fn(); } catch (err) { logicError = `${name}: ${err && err.message}`; return undefined; } };
+  const SCHEMAS = L.schemas || {};
+  const EXTRA = {
+    agents: (d) => typeof d.id === "string" && typeof d.state === "string",
+    sessions: (d) => typeof d.id === "string",
+    events: (d) => typeof d.agent === "string",
+    messages: (d) => typeof d.from === "string" && typeof d.to === "string",
+  };
+  /** The same check as validateDoc in scripts/room/lib/board.mjs (its rules are copied into the floor plan), plus field types. */
+  function valid(col, d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+    const s = SCHEMAS[col];
+    if (s) {
+      for (const f of s.required || []) if (d[f] === undefined || d[f] === null) return false;
+      for (const [f, allowed] of Object.entries(s.oneOf || {})) if (d[f] !== undefined && d[f] !== null && !allowed.includes(d[f])) return false;
+    }
+    return EXTRA[col] ? EXTRA[col](d) : true;
+  }
+  const dataOf = (snap) => { try { return snap.data(); } catch { return undefined; } };
+
+  /** A sprite for a name on the board: an agent id, a seat (its first awake agent), or the user. */
+  function spriteFor(ref) {
+    if (typeof ref !== "string" || !ref) return null;
+    const id = ref.trim();
+    if (BY.has(id)) return BY.get(id);
+    if (guests.has(id)) return guests.get(id);
+    if (/^(owner|you)$/i.test(id)) return OWNER;
+    const crew = everyone().filter((b) => b.seat === id);
+    return crew.find((b) => b.state !== "off" && b.state !== "rest") || crew[0] || null;
+  }
+
+  // ---------- subagents: every board agent that is not a lead stands at its lead's desk while its row is live ----------
+  const ENTER = 0.35, LEAVE = 0.45; // seconds to pop in and to fade out
+  const DESK_COLS = [0, -1, 1, -2, 2], DESK_ROWS = 2;
+  /** The places at a desk: a row under it filling out from the middle, then the next row down (never on the owner at the orchestrator). */
+  function deskSpots(t) {
+    if (t.places) return t.places;
+    const base = t.kind === "round" ? t.y + t.r + 10 : t.kind === "standing" ? t.y + 13 : t.y + t.h / 2 + 13, all = [];
+    for (let r = 0; r < DESK_ROWS; r++) for (const c of DESK_COLS) all.push({ x: t.x + c * 18, y: Math.round(base + r * 12), row: "front" });
+    return (t.places = all.filter((p) => !(OWNER && OWNER.table === t && Math.abs(p.x - OWNER.x) < 12 && Math.abs(p.y - OWNER.y) < 12)));
+  }
+  /** A row that says the subagent is finished: done or closed itself, or its session (the lead's) is done or closed. */
+  const isGone = (d) => /^(done|closed)$/i.test(text(d.state).trim()) || (board.sessions.has(d.session) && isClosed(board.sessions.get(d.session).state));
+  function dropGuest(g) {
+    g.table.taken.delete(g.home.key); guests.delete(g.id);
+    if (sel === g) select(null);
+  }
+  /**
+   * Seats each live subagent row at its parent lead's desk (else its seat's), one place each. Rows that don't fit get a "+N" badge at the
+   * desk instead of a place; they take the next place that frees up. A row that ends fades out first, unless motion is off.
+   */
+  function seatGuests() {
+    for (const [id, g] of guests) {
+      const d = board.agents.get(id), over = !d || isGone(d);
+      if (over && !g.leaving) { if (playing) g.leaving = Date.now(); else dropGuest(g); } else if (!over) g.leaving = 0;
+    }
+    for (const o of overflow.values()) o.more = [];
+    const fresh = [...board.agents.values()].filter((d) => !BY.has(d.id) && !guests.has(d.id) && !isGone(d)).sort((p, q) => (p.id < q.id ? -1 : 1));
+    for (const d of fresh) {
+      const lead = BY.get(text(d.parent)), seat = seatOf.get(d.seat), t = lead ? lead.table : seat && tables.get(seat.table);
+      if (!t) continue;
+      t.taken = t.taken || new Set();
+      const spots = deskSpots(t), i = spots.findIndex((_, k) => !t.taken.has(k));
+      if (i < 0) {
+        const last = spots[spots.length - 1];
+        if (!overflow.has(t.id)) overflow.set(t.id, { id: `more-${t.id}`, name: "More", seat: t.seats[0], table: t, x: last.x + 18, y: last.y, more: [] });
+        overflow.get(t.id).more.push(d);
+        continue;
+      }
+      t.taken.add(i);
+      const g = makeBot({ id: d.id, name: typeof d.name === "string" && d.name.trim() ? d.name.trim() : d.id, model: d.model, seat: d.seat, table: t.id, x: spots[i].x, y: spots[i].y, row: "front" },
+        { guest: true, born: Date.now() });
+      g.home.key = i;
+      guests.set(d.id, g);
+      addToRoster(g);
+    }
+    for (const [tid, o] of overflow) if (!o.more.length) { if (sel === o) select(null); overflow.delete(tid); }
+  }
+
+  /**
+   * The session a bot belongs to. Its row's own session, unless that one is closed (or missing) while a running session of the same seat
+   * lists the bot in its `agents`: a row left pointing at an old session must not put a live bot to sleep. A running session beats a done one
+   * (done is still open, so its bots sleep rather than go grey); among equals the newest wins.
+   */
+  function sessionOf(b, d) {
+    const own = d ? board.sessions.get(d.session) || null : null;
+    if (own && !isClosed(own.state)) return own;
+    let best = null;
+    const rank = (s) => (isClosed(s.state) ? 0 : 1);
+    for (const s of board.sessions.values()) {
+      if (isEnded(s.state) || s.seat !== b.seat || !Array.isArray(s.agents) || !s.agents.includes(b.id)) continue;
+      if (!best || rank(s) > rank(best) || (rank(s) === rank(best) && (timeOf(s.started) || 0) > (timeOf(best.started) || 0))) best = s;
+    }
+    return own && !isEnded(own.state) && (!best || rank(best) === 0) ? own : best || own;
+  }
+  /** When a message was written: its `at`, else the time in its id (`<task>-<from>-<time>`, with ":" or "-" in the clock). */
+  const messageTime = (id, d) => timeOf(d.at) ?? (() => { const m = /(\d{4}-\d{2}-\d{2})T(\d{2})[:-](\d{2})[:-](\d{2})Z/.exec(id); return m ? timeOf(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`) : null; })();
+  const OUTBOUND_WAITS = new Set(["handoff", "question", "blocker", "report", "reply"]);
+  /**
+   * Working or waiting, from what the board shows the bot doing, not only its own label: its newest event, or its seat's newest message.
+   * A message it (or its seat) sent last means it is waiting on someone; a message to it, or an event of its own, means it is working.
+   * Null when the board has nothing timed for it.
+   */
+  function activityOf(b) {
+    const me = (v) => typeof v === "string" && (v.trim() === b.id || v.trim() === b.seat);
+    let last = null;
+    for (const e of board.events.values()) {
+      if (e.agent !== b.id || e.kind === "state") continue;
+      const t = timeOf(e.at);
+      if (t !== null && (!last || t > last.t)) last = { t, state: "work" };
+    }
+    for (const [id, m] of board.messages) {
+      const from = me(m.from), to = me(m.to);
+      if (!from && !to) continue;
+      const t = messageTime(id, m);
+      if (t === null || (last && t <= last.t)) continue;
+      last = { t, state: from && !to ? (OUTBOUND_WAITS.has(m.kind) ? "wait" : "work") : "work" };
+    }
+    return last && last.state;
+  }
+
+  /**
+   * How a bot looks, from its session, its own row and what it was last seen doing (`live`). The owner's rule (t13):
+   * grey once its session is closed or archived, or when it has no session; Z's only when it has finished its work
+   * while its session is still open; otherwise working or waiting.
+   */
+  function botState(session, d, live) {
+    if (!session || isEnded(session.state)) return "off";
+    if (isQueued(session.state)) return "wait";
+    if (isFinished(session.state) || live === "rest" || (!live && d && isFinished(d.state))) return "rest";
+    const s = live || (d ? normState(d.state) : null) || "wait";
+    return s === "rest" ? "wait" : s;
+  }
+
+  function applyBoard() {
+    seatGuests();
+    for (const b of everyone()) {
+      const d = board.agents.get(b.id) || null;
+      b.doc = d;
+      b.model = d && modelKey(d.model) && d.model !== "human" ? d.model : b.baseModel;
+      b.rawState = d ? text(d.state) : "";
+      b.name = d && typeof d.name === "string" && d.name.trim() ? d.name.trim() : b.baseName;
+      b.session = sessionOf(b, d);
+      // A row only says "finished" for the session it names: a row left resting on an old session never puts a live bot to sleep.
+      const row = d && b.session && d.session === b.session.id ? d : null;
+      b.state = botState(b.session, row, b.override || (row && isFinished(row.state) ? null : activityOf(b)));
+    }
+    if (OWNER) { const orc = spriteFor("orchestrator"); OWNER.state = orc && orc.state === "talk" ? "talk" : "here"; }
+    const sessions = [...board.sessions.values()];
+    const running = sessions.filter((s) => countsToCap(s.state)).length;
+    const queued = new Set(board.queued);
+    for (const s of sessions) if (isQueued(s.state)) queued.add(text(s.task) || s.id);
+    const lock = known("locks") ? board.locks.get("deploy") : null;
+    // Each part says only what its feed has told us; until then it shows "–".
+    const parts = [
+      known("sessions") ? `Sessions ${running}/${L.sessionCap}` : `Sessions –/${L.sessionCap}`,
+      known("sessions") && known("tasks") ? `${queued.size} queued` : "– queued",
+      known("locks") ? `Deploy lock ${lock && lock.holder ? "held" : "free"}` : "Deploy lock unknown",
+    ];
+    if (hud.textContent !== parts.join(" · ")) hud.replaceChildren(...parts.flatMap((t, i) => { const el = document.createElement("span"); el.textContent = t; return i ? [" · ", el] : [el]; }));
+    lockHolder = lock && lock.holder ? spriteFor(text(lock.holder)) : null;
+    const empty = ready && known("agents") && known("sessions") && board.agents.size === 0 && board.sessions.size === 0;
+    $("empty").hidden = !empty;
+    $("offline").hidden = !absent;
+    card.hidden = !empty && !absent;
+    roomEmpty = empty;
+    updateRoster();
+    if (!playing) draw();
+  }
+
+  function recount() {
+    const now = Date.now(), key = dayKey(now), counts = new Map();
+    let last = null, total = 0;
+    for (const e of board.events.values()) {
+      if (e.kind !== "map_read") continue;
+      const t = timeOf(e.at);
+      if (t === null || dayKey(t) !== key) continue;
+      counts.set(e.agent, (counts.get(e.agent) || 0) + 1);
+      total++;
+      if (!last || t > last.t) last = { t, agent: e.agent, scope: scopeOf(e.detail) };
+    }
+    readsToday = counts; brainReadsToday = total; lastRead = last; today = key;
+  }
+  /** What a map read covered, as text: a string, or a list of strings, whatever else the row holds. */
+  const scopeOf = (d) => {
+    const s = d && typeof d === "object" && !Array.isArray(d) ? d.scope : d;
+    return clip((Array.isArray(s) ? s : [s]).map((v) => text(v).trim()).filter(Boolean).join(", "), 200);
+  };
+
+  // ---------- live events (only those that arrive after the page's first full look at the board) ----------
+  const recentPairs = new Map();
+  function handleEvent(e) {
+    const bot = spriteFor(e.agent);
+    if (e.kind === "state") {
+      const s = normState(typeof e.detail === "string" ? e.detail : e.detail && (e.detail.state || e.detail.to));
+      if (bot && bot !== OWNER && s && s !== "unknown") { bot.override = s; applyBoard(); }
+      return;
+    }
+    if (!playing) return; // a still room shows the new state, never the motion
+    if (e.kind === "map_read" && bot && bot !== OWNER) requestTrip(bot, e.detail);
+    else if (e.kind === "message") {
+      const d = e.detail, to = typeof d === "string" ? (d.split("→")[1] || "").split("|")[0] : d && (d.to || d.receiver);
+      envelope(bot, spriteFor(typeof to === "string" ? to.trim() : ""));
+    } else if (e.kind === "deploy") parcel(bot || lockHolder || spriteFor("integrator"));
+  }
+
+  // ---------- subscriptions: once per query, never a write ----------
+  let roomEmpty = false, lockHolder = null, absent = false;
+  /** Each query's feed: "waiting" (no full answer yet), "ok" (a non-cache snapshot came), or "dead" (its listener failed or couldn't start). */
+  const feeds = {}, unsubscribes = [];
+  const NEEDED = ["agents", "sessions", "locks", "tasks", "events"];
+  const known = (col) => !absent && feeds[col] === "ok";
+  const STATUS_TEXT = { live: "Live", connecting: "Connecting to the board", absent: "Board not available here", stalled: "Not updating. Reload to reconnect" };
+  /** The room is ready once every query has answered in full or failed; the badge, top bar and cards follow at once. */
+  function refreshStatus() {
+    ready = absent || NEEDED.every((c) => feeds[c] === "ok" || feeds[c] === "dead");
+    const s = absent ? "absent" : Object.values(feeds).includes("dead") ? "stalled" : ready ? "live" : "connecting";
+    if (s !== status) { status = s; live.dataset.state = s; live.lastElementChild.textContent = STATUS_TEXT[s]; }
+    guard("board", applyBoard);
+  }
+  function watch(db, col, shape, onSnap, tries = 0) {
+    if (!feeds[col]) feeds[col] = "waiting";
+    let ref, baseline = true;
+    // A query that can't be built is skipped, never widened to the whole collection.
+    try { ref = db.collection(col); if (shape) ref = shape(ref); if (!ref || typeof ref.onSnapshot !== "function") throw new Error("no query"); }
+    catch { feeds[col] = "dead"; refreshStatus(); return; }
+    try {
+      const stop = ref.onSnapshot((snap) => {
+        const first = baseline, full = !snap.metadata || !snap.metadata.fromCache;
+        if (full) baseline = false;
+        guard(`board ${col}`, () => onSnap(snap, first));
+        if (full) feeds[col] = "ok";
+        refreshStatus();
+      }, (err) => {
+        feeds[col] = "dead";
+        if (err && err.code === "revoked") absent = true;
+        else if (err && err.code === "unavailable" && tries < 3) setTimeout(() => watch(db, col, shape, onSnap, tries + 1), 3000 * (tries + 1));
+        refreshStatus();
+      });
+      if (typeof stop === "function") unsubscribes.push(stop);
+    } catch { feeds[col] = "dead"; refreshStatus(); }
+  }
+
+  async function connect() {
+    let db = null;
+    try { db = await (window.claude && typeof window.claude.use === "function" ? window.claude.use("db") : null); } catch { db = null; }
+    if (!db) { absent = true; refreshStatus(); return; }
+    watch(db, "agents", null, (snap, first) => {
+      const next = new Map();
+      for (const s of snap.docs) { const d = dataOf(s); if (valid("agents", d)) next.set(d.id, d); }
+      // A changed agent row is newer than any state event before it: the row wins again.
+      if (!first) for (const [id, d] of next) { const was = board.agents.get(id); if (was && was !== d && JSON.stringify(was) !== JSON.stringify(d)) { const bot = BY.get(id) || guests.get(id); if (bot) bot.override = null; } }
+      board.agents = next;
+    });
+    watch(db, "sessions", null, (snap) => {
+      const next = new Map();
+      for (const s of snap.docs) { const d = dataOf(s); if (valid("sessions", d)) next.set(d.id, d); }
+      board.sessions = next;
+    });
+    watch(db, "locks", null, (snap) => {
+      const next = new Map();
+      for (const s of snap.docs) { const d = dataOf(s); if (d && typeof d === "object") next.set(s.id, d); }
+      board.locks = next;
+    });
+    watch(db, "tasks", (q) => q.where("status", "==", "queued"), (snap) => {
+      board.queued = new Set(snap.docs.filter((s) => { const d = dataOf(s); return d && d.status === "queued"; }).map((s) => s.id));
+    });
+    watch(db, "events", (q) => q.orderBy("at", "desc").limit(1000), (snap, first) => {
+      const next = new Map();
+      for (const s of snap.docs) { const d = dataOf(s); if (valid("events", d)) next.set(s.id, d); }
+      board.events = next;
+      // Ids are marked heard first, so nothing below can make an event play twice.
+      const news = [];
+      for (const s of snap.docs) {
+        if (heard(board.heardEvents, s.id)) continue;
+        const d = next.get(s.id);
+        if (!first && d) news.push(d);
+      }
+      guard("recount", recount);
+      news.sort((a, b) => (timeOf(a.at) || 0) - (timeOf(b.at) || 0));
+      for (const e of news) guard(`event ${text(e.kind)}`, () => handleEvent(e));
+    });
+    watch(db, "messages", null, (snap, first) => {
+      const next = new Map();
+      for (const s of snap.docs) { const d = dataOf(s); if (valid("messages", d)) next.set(s.id, d); }
+      board.messages = next;
+      guard("message panel", renderMessages);
+      for (const s of snap.docs) {
+        if (heard(board.heardMessages, s.id) || first || !playing) continue;
+        const d = dataOf(s);
+        if (valid("messages", d)) guard("message", () => envelope(spriteFor(d.from), spriteFor(d.to)));
+      }
+    });
+  }
+
+  // ---------- message board panel ----------
+  function renderMessages() {
+    const list = document.getElementById("msglist"), empty = document.getElementById("msgs-empty");
+    if (!list) return;
+    const rows = [...board.messages].map(([id, d]) => ({ id, d })).sort((a, b) => String(b.d.at || b.id).localeCompare(String(a.d.at || a.id))).slice(0, 60);
+    empty.hidden = rows.length > 0;
+    list.replaceChildren(...rows.map(({ id, d }) => {
+      const li = document.createElement("li");
+      const t = document.createElement("time"); t.textContent = d.at ? new Date(d.at).toLocaleString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : "";
+      const r = document.createElement("span"); r.className = "route"; r.textContent = `${text(d.from)} → ${text(d.to)}`;
+      const k = document.createElement("span"); k.className = "kind"; k.dataset.kind = text(d.kind); k.textContent = text(d.kind);
+      const b = document.createElement("span"); b.className = "body"; b.textContent = text(d.body);
+      li.append(t, r, k, b);
+      if (d.rufloTask) { const x = document.createElement("span"); x.className = "ruflo"; x.textContent = `Ruflo task ${d.rufloTask}`; li.append(x); }
+      return li;
+    }));
+  }
+
+  // ---------- motion ----------
+  let T = 2.2, walkQueue = [];
+  const envelopes = [], parcels = [], bursts = [];
+  const walkers = () => everyone().filter((b) => b.mode === "go" || b.mode === "read" || b.mode === "back").length;
+
+  function requestTrip(bot, detail) {
+    if (bot.mode !== "seat") { bot.pending = detail ?? {}; return; }
+    const q = walkQueue.find((w) => w.bot === bot);
+    if (q) { q.detail = detail; return; }
+    if (walkers() < MAX_WALKERS) startTrip(bot, detail);
+    else { walkQueue.push({ bot, detail }); if (walkQueue.length > MAX_QUEUE) walkQueue.shift(); }
+  }
+  function approachFor(bot) {
+    const h = bot.home, pref = h.y < 120 && Math.abs(h.x - BRAIN.x) < 60 ? 2 : h.x < BRAIN.x ? 0 : 1;
+    const busy = new Set(everyone().filter((b) => b !== bot && (b.mode === "go" || b.mode === "read")).map((b) => b.ap));
+    return [pref, 0, 1, 2].find((i) => !busy.has(i) && L.approaches[i]) ?? pref;
+  }
+  /** The way from a bot's place to the brain: round its table if it must, along the open floor between tables, then in. */
+  function route(bot, ap) {
+    const s = bot.home, t = bot.table, pts = [{ x: s.x, y: s.y }];
+    if (!t || t.kind === "standing") { pts.push(ap); return pts; }
+    const half = t.r || t.w / 2, above = s.y < t.y, cors = L.corridors;
+    let cor = above ? Math.max(...cors.filter((c) => c < s.y)) : Math.min(...cors.filter((c) => c > s.y));
+    if (!Number.isFinite(cor)) {
+      const side = t.x <= BRAIN.x ? t.x + half + 7 : t.x - half - 7, walkY = above ? s.y - 4 : s.y + 3;
+      cor = above ? Math.min(...cors.filter((c) => c > s.y)) : Math.max(...cors.filter((c) => c < s.y));
+      pts.push({ x: s.x, y: walkY }, { x: side, y: walkY }, { x: side, y: cor });
+    } else pts.push({ x: s.x, y: cor });
+    pts.push({ x: ap.x, y: cor }, ap);
+    return pts;
+  }
+  function startTrip(bot, detail) {
+    // Everything that could throw is worked out first, so a bad row never leaves a half-started walker.
+    const d = detail && typeof detail === "object" && !Array.isArray(detail) ? detail : {};
+    const read = { scope: scopeOf(detail) || "its part of the code", files: Number.isFinite(d.files) ? d.files : null, ktok: Number.isFinite(d.ktok) ? d.ktok : null };
+    const ap = approachFor(bot), path = route(bot, L.approaches[ap]);
+    bot.read = read; bot.ap = ap; bot.path = path; bot.seg = 0; bot.carry = false; bot.mode = "go";
+  }
+  function walk(b, dt) {
+    let left = dt * WALK_SPEED;
+    while (left > 0 && b.seg < b.path.length - 1) {
+      const n = b.path[b.seg + 1], dx = n.x - b.x, dy = n.y - b.y, d = Math.hypot(dx, dy);
+      if (d <= left) { b.x = n.x; b.y = n.y; b.seg++; left -= d; } else { b.x += (dx / d) * left; b.y += (dy / d) * left; left = 0; }
+    }
+    return b.seg >= b.path.length - 1;
+  }
+  const pairKey = (a, c) => `${a.id}>${c.id}`;
+  function envelope(a, c) {
+    if (!a || !c || a === c || envelopes.length >= MAX_ENVELOPES) return;
+    const k = pairKey(a, c), now = Date.now();
+    if (now - (recentPairs.get(k) || 0) < 8000) return; // the message doc and its event are one message
+    for (const [key, t] of recentPairs) if (now - t > 8000) recentPairs.delete(key);
+    recentPairs.set(k, now);
+    envelopes.push({ a, c, p: 0 });
+  }
+  function parcel(from) {
+    if (parcels.length >= MAX_PARCELS) return;
+    const src = from || { x: DOOR.x, y: DOOR.y - 30 };
+    parcels.push({ x0: src.x, y0: src.y - 6, p: 0, from: from || null });
+  }
+  function update(dt) {
+    for (let i = 0; i < walkQueue.length && walkers() < MAX_WALKERS; ) {
+      const w = walkQueue[i];
+      if (w.bot.mode === "seat") { walkQueue.splice(i, 1); guard("trip", () => startTrip(w.bot, w.detail)); } else i++;
+    }
+    for (const b of everyone()) {
+      try {
+        b.flash = Math.max(0, b.flash - dt);
+        if (b.mode === "go" && walk(b, dt)) { b.mode = "read"; b.timer = READ_TIME; }
+        else if (b.mode === "read" && (b.timer -= dt) <= 0) { b.mode = "back"; b.carry = true; b.path = b.path.slice().reverse(); b.seg = 0; }
+        else if (b.mode === "back" && walk(b, dt)) {
+          b.mode = "seat"; b.carry = false; b.x = b.home.x; b.y = b.home.y; b.ap = -1;
+          if (b.pending) { const d = b.pending; b.pending = null; walkQueue.unshift({ bot: b, detail: d }); }
+        }
+      } catch (err) {
+        // One bot's trip went wrong: send it home and keep the rest moving.
+        logicError = `walk ${b.id}: ${err && err.message}`;
+        b.mode = "seat"; b.x = b.home.x; b.y = b.home.y; b.carry = false; b.ap = -1; b.path = null;
+      }
+    }
+    let dropped = false;
+    for (const g of [...guests.values()]) if (g.leaving && Date.now() - g.leaving > LEAVE * 1000) { dropGuest(g); dropped = true; }
+    if (dropped) guard("board", applyBoard);
+    for (let i = envelopes.length - 1; i >= 0; i--) { const m = envelopes[i]; m.p += dt / 1.5; if (m.p >= 1) { m.c.flash = 0.7; envelopes.splice(i, 1); } }
+    for (let i = parcels.length - 1; i >= 0; i--) { const p = parcels[i]; p.p += dt / 2.6; if (p.p >= 1) { parcels.splice(i, 1); bursts.push({ t: 1 }); } }
+    for (let i = bursts.length - 1; i >= 0; i--) if ((bursts[i].t -= dt) <= 0) bursts.splice(i, 1);
+  }
+
+  // ---------- canvas plumbing ----------
+  const low = document.createElement("canvas"); low.width = W; low.height = H; const g = low.getContext("2d");
+  const bgc = document.createElement("canvas"); bgc.width = W; bgc.height = H; const b = bgc.getContext("2d");
+  let z = 2, dpr = 1, camX = 0, viewW = W, canPan = false, cssW = 0, cssH = 0, panned = false, sel = null, hover = null, drawError = null, signFit = null, ticks = 0;
+  const P = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+  const disc = (c, cx, cy, r, col) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); P(c, cx - w, cy + dy, 2 * w + 1, 1, col); } };
+  /** A rounded plate, with a path fallback where the browser has no roundRect. */
+  function plate(c, x, y, w, h, r) {
+    c.beginPath();
+    if (typeof c.roundRect === "function") c.roundRect(x, y, w, h, r);
+    else { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+    c.fill();
+  }
+  /** One layer of the drawing. If it throws, the rest of the room still draws. */
+  const layer = (name, fn) => { try { fn(); } catch (err) { drawError = `${name}: ${err && err.message}`; } };
+
+  // ---------- the room, drawn once ----------
+  const STARS = Array.from({ length: 26 }, (_, i) => ({ w: i % 4, x: (i * 37) % 31, y: 1 + ((i * 17) % 13) }));
+  const WINDOWS = [40, 120, 400, 480].map((x) => Math.round((x / 544) * W));
+  const SIGN = { x: BRAIN.x - 36, w: 72 };
+  function drawBackground() {
+    layer("floor", () => {
+      for (let y = 26; y < H - 14; y += 8) {
+        const row = (y - 26) / 8;
+        P(b, 6, y, W - 12, 8, row % 2 ? "#4a3a31" : "#46372f"); P(b, 6, y + 7, W - 12, 1, "#3b2e27");
+        for (let x = 6 + (row % 2) * 16; x < W - 6; x += 32) P(b, x, y, 1, 7, "#3b2e27");
+      }
+    });
+    layer("walls", () => {
+      P(b, 0, 0, W, 26, "#2b2230"); for (let x = 0; x < W; x += 8) P(b, x, 0, 1, 23, "#31283a"); P(b, 0, 23, W, 3, "#1f1823");
+      for (const wx of WINDOWS) { P(b, wx - 2, 4, 36, 18, "#1f1823"); P(b, wx, 5, 32, 15, "#1b2440"); P(b, wx + 15, 5, 2, 15, "#1f1823"); P(b, wx, 12, 32, 1, "#1f1823"); }
+      P(b, SIGN.x, 3, SIGN.w, 19, "#1f1823"); P(b, SIGN.x + 2, 4, SIGN.w - 4, 16, "#dcd7cd");
+      [["#d0607a", 6, 7, 22], ["#3a8fd0", 6, 11, 30], ["#4fae5f", 6, 15, 16], ["#7e58d6", 40, 7, 24], ["#3a8fd0", 40, 11, 14]].forEach(([c, x, y, w]) => P(b, SIGN.x + x, y, w, 1, c));
+      P(b, 0, 0, 6, H, "#1f1823"); P(b, W - 6, 0, 6, H, "#1f1823");
+      P(b, 0, H - 14, W, 14, "#2b2230"); P(b, 0, H - 14, W, 2, "#1f1823");
+      P(b, DOOR.x - 12, H - 14, 24, 14, "#120e10"); P(b, DOOR.x - 16, H - 21, 32, 6, "#6b4a3a"); P(b, DOOR.x - 14, H - 20, 28, 4, "#7a5646");
+    });
+    for (const t of L.tables) layer(`rug ${t.id}`, () => {
+      if (!t.rug) return;
+      const { x, y, w, h, fill, edge } = t.rug;
+      P(b, x, y, w, h, edge); P(b, x + 1, y + 1, w - 2, h - 2, fill);
+      for (let i = x + 4; i < x + w - 3; i += 6) for (let j = y + 4; j < y + h - 3; j += 6) P(b, i, j, 1, 1, edge);
+      if (t.sandbox) {
+        for (let i = x - 3; i < x + w + 3; i += 6) { P(b, i, y - 3, 3, 1, "#e0c45a"); P(b, i, y + h + 2, 3, 1, "#e0c45a"); }
+        for (let j = y - 3; j < y + h + 3; j += 6) { P(b, x - 3, j, 1, 3, "#e0c45a"); P(b, x + w + 2, j, 1, 3, "#e0c45a"); }
+      }
+    });
+    layer("plinth", () => { disc(b, BRAIN.x, BRAIN.y + 8, 36, "#3a2843"); disc(b, BRAIN.x, BRAIN.y + 8, 34, "#4b3555"); disc(b, BRAIN.x, BRAIN.y + 8, 24, "#43304d"); });
+    for (const d of L.decor || []) layer(`decor ${d.kind}`, () => {
+      if (d.kind === "plant") { const x = d.x + 5, y = d.y + 8; P(b, x - 3, y, 7, 6, "#8a5a3c"); disc(b, x, y - 3, 5, "#3e7a4a"); P(b, x - 2, y - 6, 2, 2, "#5fa36b"); }
+      else if (d.kind === "couch") { P(b, d.x + 2, d.y + 2, d.w - 4, d.h - 2, "#41506e"); P(b, d.x + 2, d.y, d.w - 4, 4, "#56688c"); P(b, d.x, d.y + 2, 3, d.h - 2, "#56688c"); P(b, d.x + d.w - 3, d.y + 2, 3, d.h - 2, "#56688c"); }
+      else if (d.kind === "coffee") { P(b, d.x, d.y, d.w, d.h, "#33333d"); P(b, d.x + 2, d.y + 2, d.w - 4, 4, "#1d1a24"); P(b, d.x + 3, d.y + 8, 4, 3, "#f6e7d3"); }
+      else if (d.kind === "shelf") {
+        P(b, d.x, d.y, d.w, d.h, "#2a1d18"); P(b, d.x + 1, d.y + 1, d.w - 2, d.h - 2, "#3b2a22");
+        const spines = ["#d0607a", "#3a8fd0", "#4fae5f", "#c99a1c", "#7e58d6", "#e0c45a", "#58a0a0"];
+        for (let r = 0; r < 3; r++) {
+          const sy = d.y + 2 + r * 7;
+          for (let i = 0, x = d.x + 2; x < d.x + d.w - 3; i++, x += 2) P(b, x, sy + ((i + r) % 3 === 0 ? 1 : 0), 1, 5 - ((i + r) % 3 === 0 ? 1 : 0), spines[(i * 3 + r * 2) % spines.length]);
+          P(b, d.x + 1, sy + 5, d.w - 2, 1, "#6b4a3a");
+        }
+      }
+    });
+    for (const t of L.tables) if (t.rack) layer(`rack ${t.id}`, () => { const r = t.rack; P(b, r.x, r.y, r.w, r.h, "#2a2a33"); P(b, r.x + 1, r.y + 1, r.w - 2, r.h - 2, "#33333d"); });
+  }
+
+  // ---------- the people, drawn every frame ----------
+  const walking = (a) => a.mode === "go" || a.mode === "back";
+  const tipOf = (a) => (a.mode !== "seat" ? TIP.map : TIP[a.state] || TIP.work);
+  function drawBot(a) {
+    const off = a.state === "off" && a.mode === "seat", rest = (a.state === "rest" || off) && a.mode === "seat";
+    const m = off ? GHOST[a.model] : MODEL[a.model], x = Math.round(a.x), y = Math.round(a.y);
+    const step = walking(a) ? Math.floor(T * 8 + a.phase * 4) % 2 : 0;
+    const bob = a.mode === "seat" && a.state === "work" ? Math.floor(T * 3 + a.phase * 3) % 2 : 0;
+    P(g, x - 4, y, 9, 1, "rgba(0,0,0,.35)");
+    if (a.model === "human") {
+      const top = y - 16;
+      P(g, x - 3, y - 4, 2, 4, "#3a2f3f"); P(g, x + 1, y - 4, 2, 4, "#3a2f3f");
+      P(g, x - 4, top + 7, 8, 6, m.c); P(g, x + 3, top + 8, 1, 4, m.d);
+      P(g, x - 3, top + 1, 6, 6, "#f2c7a5"); P(g, x - 4, top, 8, 3, "#3a2a22"); P(g, x - 4, top + 3, 1, 3, "#3a2a22"); P(g, x + 3, top + 3, 1, 2, "#3a2a22");
+      P(g, x - 2, top + 4, 1, 1, "#231b20"); P(g, x + 1, top + 4, 1, 1, "#231b20");
+    } else {
+      const top = y - 14 + (rest ? 2 : 0) - bob;
+      if (!rest) { P(g, x - 3, y - 3, 2, step ? 2 : 3, m.d); P(g, x + 1, y - 3, 2, step ? 3 : 2, m.d); }
+      P(g, x - 4, top, 8, 1, m.c); P(g, x - 5, top + 1, 10, 7, m.c); P(g, x - 4, top + 8, 8, 1, m.d); P(g, x + 4, top + 1, 1, 7, m.d);
+      P(g, x - 3, top + 2, 6, 4, off ? "#2a2530" : "#1d1a24");
+      const eye = a.look === "hood" ? "#ff5a5a" : "#9ff7ff";
+      if (rest) { const lid = off ? "#4a4652" : "#6d8a9a"; P(g, x - 2, top + 4, 2, 1, lid); P(g, x + 1, top + 4, 2, 1, lid); }
+      else { const blink = (T + a.phase * 5) % 4 < 0.12; P(g, x - 2, top + (blink ? 4 : 3), 1, blink ? 1 : 2, eye); P(g, x + 1, top + (blink ? 4 : 3), 1, blink ? 1 : 2, eye); }
+      if (a.model === "deep") { const c = off ? m.c : "#ffe58a"; P(g, x - 3, top - 1, 7, 1, c); P(g, x - 3, top - 2, 1, 1, c); P(g, x, top - 3, 1, 2, c); P(g, x + 3, top - 2, 1, 1, c); }
+      else if (a.look === "hood") { const c = off ? "#3a3440" : "#3a3442"; P(g, x - 5, top - 1, 10, 3, c); P(g, x - 6, top + 1, 1, 6, c); P(g, x + 5, top + 1, 1, 6, c); }
+      else if (a.look === "cap") { const c = off ? GHOST.free.d : CAPS[a.tint % CAPS.length]; P(g, x - 4, top - 1, 8, 2, c); P(g, x + 3, top, 3, 1, c); }
+      else { P(g, x, top - 2, 1, 2, m.d); P(g, x, top - 3, 1, 1, tipOf(a)); }
+    }
+    if (sel === a || hover === a) {
+      if (sel === a && playing && Math.floor(T * 3) % 2) return;
+      P(g, x - 7, y + 1, 15, 1, sel === a ? "#ffd27a" : "rgba(255,210,122,.55)");
+    }
+  }
+  /** 1 once a subagent is settled; 0..1 while it pops in or fades out. Always 1 when motion is off. */
+  function lifeOf(a) {
+    if (!a.guest || !playing) return 1;
+    const now = Date.now();
+    return a.leaving ? Math.max(0, 1 - (now - a.leaving) / (LEAVE * 1000)) : Math.min(1, (now - a.born) / (ENTER * 1000));
+  }
+  function drawLife(a) {
+    const f = lifeOf(a);
+    if (f >= 1) return drawBot(a);
+    g.save(); g.globalAlpha = f; g.translate(0, Math.round((1 - f) * 6));
+    try { drawBot(a); } finally { g.restore(); }
+  }
+  function drawTable(t) {
+    const x = t.x, y = t.y;
+    if (t.kind === "standing") return;
+    if (t.kind === "round") { disc(g, x, y + 2, t.r, "#6b4430"); disc(g, x, y, t.r, "#a87148"); disc(g, x - 2, y - 2, 3, "#c08a5a"); P(g, x + 4, y - 3, 4, 3, "#f6e7d3"); return; }
+    const l = x - t.w / 2, top = y - t.h / 2;
+    const wood = t.kind === "counter" ? ["#94627a", "#7a4f63", "#a8738c"] : ["#a87148", "#6b4430", "#c08a5a"];
+    P(g, l, top, t.w, t.h, wood[0]); P(g, l, top + t.h - 3, t.w, 3, wood[1]); P(g, l, top, t.w, 1, wood[2]);
+    if (t.kind === "counter") { P(g, x + 20, top - 2, 4, 2, "#ffd27a"); P(g, x + 21, top - 3, 2, 1, "#ffd27a"); }
+    if (t.monitors) for (const a of everyone()) if (a.table === t && a.row === "back" && a.home.y < y) {
+      const lit = a.state === "work" || a.mode !== "seat";
+      P(g, a.home.x - 3, top + 1, 7, 5, "#1d1a24");
+      P(g, a.home.x - 2, top + 2, 5, 2, lit ? "#3fa9f5" : a.state === "wait" ? "#7a6a2a" : "#2a3340");
+      if (lit && playing && Math.floor(T * 2 + a.phase * 3) % 3 === 0) P(g, a.home.x - 2 + (Math.floor(T * 6) % 5), top + 3, 1, 1, "#bfe6ff");
+    }
+    if (t.kind === "console") {
+      const out = parcels.find((p) => p.from && p.from.table === t);
+      P(g, l + 3, top + 2, t.w - 6, 4, "#1d1a24");
+      P(g, l + 4, top + 3, out ? Math.floor((t.w - 8) * out.p) : t.w - 8, 2, out ? "#ffd27a" : "#7dff8a");
+    }
+    if (t.papers) { P(g, l + 4, top + 3, 5, 4, "#f6e7d3"); P(g, l + 5, top + 4, 3, 1, "#b9a690"); }
+  }
+  function drawBrain() {
+    const pulse = Math.floor(T * 2) % 2, reading = everyone().some((a) => a.mode === "read"), X = BRAIN.x, Y = BRAIN.y;
+    P(g, X - 16, Y + 12, 32, 3, "#8a8ca3"); P(g, X - 14, Y + 15, 28, 8, "#6d6f86"); P(g, X - 14, Y + 21, 28, 2, "#565870");
+    if (reading || pulse || !playing) for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2 + T; P(g, X + Math.cos(ang) * 17, Y + Math.sin(ang) * 13, 1, 1, reading ? "#ffd1e0" : "#a0607a"); }
+    disc(g, X, Y, 12, "#e0688f"); disc(g, X, Y - 1, 11, "#ff8fb3");
+    [[-6, -4, 4], [-1, -7, 3], [3, -3, 5], [-7, 2, 5], [1, 3, 4], [5, 6, 3]].forEach(([dx, dy, w]) => P(g, X + dx, Y + dy, w, 1, "#e0688f"));
+    P(g, X - 6, Y - 8, 3, 2, "#ffd1e0"); P(g, X, Y - 12, 1, 24, "#d05a80");
+    if (sel === "brain") P(g, X - 14, Y + 25, 29, 1, "#ffd27a");
+  }
+  function drawZ(x, y, alpha) { g.globalAlpha = alpha; P(g, x, y, 4, 1, "#f6e7d3"); P(g, x + 2, y + 1, 1, 1, "#f6e7d3"); P(g, x + 1, y + 2, 1, 1, "#f6e7d3"); P(g, x, y + 3, 4, 1, "#f6e7d3"); g.globalAlpha = 1; }
+  function drawLock(x, y) { const c = "#ffcf4a"; P(g, x, y + 2, 5, 4, c); P(g, x + 1, y, 3, 1, c); P(g, x + 1, y + 1, 1, 1, c); P(g, x + 3, y + 1, 1, 1, c); P(g, x + 2, y + 3, 1, 1, "#231b20"); }
+  function drawEffects(a) {
+    const x = Math.round(a.x), y = Math.round(a.y), top = y - 14;
+    if (a.mode === "read") {
+      for (let i = 0; i < 6; i++) { const p = (T * 2 + i / 6) % 1; P(g, BRAIN.x + (x - BRAIN.x) * p, BRAIN.y + (top + 4 - BRAIN.y) * p, 1, 1, "#ffd1e0"); }
+      P(g, x - 1, top - 4, 3, 1, "#58f0ff");
+    }
+    if (a.carry) { P(g, x - 1, top - 7, 3, 3, "#ffd1e0"); P(g, x, top - 8, 1, 1, "#ffffff"); P(g, x - 2, top - 6, 1, 1, "#ff8fb3"); }
+    if (lockHolder === a) drawLock(x - 12, top - 4);
+    if (a.flash > 0) { const s = Math.floor(a.flash * 10) % 2 ? "#ffffff" : "#ffd27a"; P(g, x - 7, top, 1, 1, s); P(g, x + 7, top + 1, 1, 1, s); P(g, x, top - 5, 1, 1, s); }
+    if (a.mode !== "seat") return;
+    if (a.state === "rest") for (let i = 0; i < 3; i++) { const p = (T * 0.45 + i / 3 + a.phase) % 1; drawZ(x + 5 + p * 7, top - p * 14, 1 - p); }
+    if (a.state === "work") { const k = Math.floor(T * 6 + a.phase * 7) % 3; if (a.table && a.home.y < a.table.y && a.table.kind !== "standing") P(g, x - 3 + k * 3, y + 3, 1, 1, "#ffd27a"); else P(g, x + 6, top + 2 + k, 1, 1, "#ffd27a"); }
+    if (a.state === "wait") {
+      const hx = x + 6, hy = top - 8, f = Math.floor(T * 1.2 + a.phase * 2) % 2;
+      P(g, hx, hy, 5, 1, "#f6e7d3"); P(g, hx, hy + 6, 5, 1, "#f6e7d3"); P(g, hx + 1, hy + 1, 1, 5, "#b9a690"); P(g, hx + 3, hy + 1, 1, 5, "#b9a690");
+      if (f) { P(g, hx + 2, hy + 1, 1, 2, "#ffd27a"); P(g, hx + 2, hy + 4, 1, 1, "#ffd27a"); } else { P(g, hx + 2, hy + 3, 1, 1, "#ffd27a"); P(g, hx + 2, hy + 4, 1, 2, "#ffd27a"); }
+    }
+    if (a.state === "unknown") { const qx = x + 6, qy = top - 9, c = "#b9a690"; P(g, qx, qy, 3, 1, c); P(g, qx + 2, qy + 1, 1, 2, c); P(g, qx + 1, qy + 3, 1, 1, c); P(g, qx + 1, qy + 5, 1, 1, c); }
+    if (a.state === "talk") { const bx = x + 5, by = top - 10, k = Math.floor(T * 3 + a.phase * 3) % 4; P(g, bx, by, 12, 7, "#f6e7d3"); P(g, bx + 1, by + 7, 2, 1, "#f6e7d3"); for (let i = 0; i < (playing ? k : 3); i++) P(g, bx + 2 + i * 3, by + 3, 2, 1, "#231b20"); }
+  }
+  function drawEnvelope(m) {
+    const ax = m.a.x, ay = m.a.y - 18, cx = m.c.x, cy = m.c.y - 18, mx = (ax + cx) / 2, my = Math.min(ay, cy) - 34, p = m.p, q = 1 - p;
+    const at = (pp) => { const qq = 1 - pp; return [qq * qq * ax + 2 * qq * pp * mx + pp * pp * cx, qq * qq * ay + 2 * qq * pp * my + pp * pp * cy]; };
+    for (let i = 1; i <= 3; i++) { const [tx, ty] = at(Math.max(0, p - i * 0.05)); g.globalAlpha = 0.5 - i * 0.12; P(g, tx, ty, 1, 1, "#f6e7d3"); }
+    g.globalAlpha = 1;
+    const x = q * q * ax + 2 * q * p * mx + p * p * cx, y = q * q * ay + 2 * q * p * my + p * p * cy;
+    P(g, x - 3, y - 2, 7, 5, "#f6e7d3"); P(g, x - 2, y - 1, 1, 1, "#b9a690"); P(g, x + 2, y - 1, 1, 1, "#b9a690"); P(g, x - 1, y, 3, 1, "#b9a690"); P(g, x, y + 1, 1, 1, "#d0607a");
+  }
+  function renderWorld() {
+    g.drawImage(bgc, 0, 0);
+    layer("night", () => {
+      for (const wx of WINDOWS) for (const s of STARS) if ((Math.floor(T * 2) + s.w) % 5) P(g, wx + s.x, 5 + s.y, 1, 1, s.w ? "#c9d3ff" : "#ffffff");
+      for (const t of L.tables) if (t.rack) for (let i = 0; i < 4; i++) P(g, t.rack.x + 3, t.rack.y + 4 + i * 7, 2, 1, (Math.floor(T * 4) + i) % 3 ? "#7dff8a" : "#2a5a32");
+      const cof = (L.decor || []).find((d) => d.kind === "coffee");
+      if (cof && playing && Math.floor(T * 1.5) % 3 === 0) P(g, cof.x + 5, cof.y - 3 - (Math.floor(T * 6) % 4), 1, 2, "#b9a690");
+    });
+    layer("brain", drawBrain);
+    const items = [];
+    for (const t of L.tables) items.push({ y: t.kind === "round" ? t.y + t.r : t.y + t.h / 2, f: () => drawTable(t), name: `table ${t.id}` });
+    for (const a of everyone()) items.push({ y: a.y + 0.1, f: () => drawLife(a), name: `bot ${a.id}` });
+    if (OWNER) items.push({ y: OWNER.y + 0.1, f: () => drawBot(OWNER), name: "owner" });
+    items.sort((p, q) => p.y - q.y).forEach((i) => layer(i.name, i.f));
+    for (const a of everyone()) layer(`effects ${a.id}`, () => { if (lifeOf(a) >= 1) drawEffects(a); });
+    if (OWNER) layer("owner talk", () => { if (OWNER.state === "talk") { const s = { ...OWNER, state: "talk", mode: "seat" }; drawEffects(s); } });
+    for (const m of envelopes) layer("envelope", () => drawEnvelope(m));
+    for (const p of parcels) layer("parcel", () => { const x = p.x0 + (DOOR.x - p.x0) * p.p, y = p.y0 + (DOOR.y + 2 - p.y0) * p.p; P(g, x - 2, y - 3, 5, 4, "#a87148"); P(g, x, y - 3, 1, 4, "#e8d2a0"); });
+    for (const k of bursts) layer("burst", () => { for (let i = 0; i < 8; i++) { const ang = (i / 8) * Math.PI * 2, r = (1 - k.t) * 14; P(g, DOOR.x + Math.cos(ang) * r, DOOR.y + Math.sin(ang) * r * 0.5, 1, 1, i % 2 ? "#ffd27a" : "#7dff8a"); } });
+  }
+  /** A name plate at world (wx, wy). With `fitW` (world px), the text shrinks, then is cut with "…", to fit that width. */
+  function label(words, wx, wy, size, color = "#f6e7d3", fitW = 0) {
+    const sx = (wx - camX) * z * dpr, sy = wy * z * dpr, pad = 3 * dpr, font = (n) => `${n}px Silkscreen, ui-monospace, monospace`;
+    let t = words, fsz = size;
+    ctx.font = font(fsz);
+    let w = ctx.measureText(t).width;
+    if (fitW) {
+      const room = fitW * z * dpr - pad * 2;
+      if (w > room) { fsz = Math.max(Math.round(size * 0.6), Math.floor((size * room) / w)); ctx.font = font(fsz); w = ctx.measureText(t).width; }
+      while (w > room && t.length > 1) { t = t.slice(0, -1).trimEnd(); w = ctx.measureText(`${t}…`).width; }
+      if (t !== words) t = `${t}…`;
+      signFit = { text: t, width: w, room };
+    }
+    if (sx + w / 2 < -pad || sx - w / 2 > canvas.width + pad) return;
+    ctx.fillStyle = "rgba(24,18,22,.8)";
+    plate(ctx, Math.round(sx - w / 2 - pad), Math.round(sy - fsz), Math.round(w + pad * 2), Math.round(fsz + pad * 1.4), Math.round(dpr));
+    ctx.fillStyle = color; ctx.fillText(t, Math.round(sx - w / 2), Math.round(sy));
+  }
+  function renderScreen() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#231b20"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(low, 0, 0, W, H, Math.round(-camX * z * dpr), 0, Math.round(W * z * dpr), Math.round(H * z * dpr));
+    const fs = Math.round(Math.max(8, 4.6 * z) * dpr);
+    ctx.textBaseline = "alphabetic";
+    for (const t of L.tables) layer(`label ${t.id}`, () => {
+      if (!t.label) return;
+      // Under the front row of bots, so a seated bot never covers its team's name.
+      let front = t.kind === "standing" ? t.y + 1 : t.kind === "round" ? t.y + t.r + 2 : t.y + t.h / 2;
+      for (const a of everyone()) if (a.table === t && a.home.y > t.y) front = Math.max(front, a.home.y);
+      if (OWNER && OWNER.table === t) front = Math.max(front, OWNER.y);
+      label(t.label, t.x, front + 9, fs);
+    });
+    for (const o of overflow.values()) layer(`more ${o.table.id}`, () => label(`+${o.more.length}`, o.x, o.y, fs, "#ffd27a"));
+    layer("brain label", () => label("GRAPHIFY", BRAIN.x, BRAIN.y + 32, fs, "#ffd1e0"));
+    layer("door label", () => label("TO LIVE", DOOR.x, H - 2, fs, "#7dff8a"));
+    layer("sign", () => label(text(L.sign), BRAIN.x, 20, Math.round(fs * 1.1), "#ffd27a", SIGN.w - 4));
+  }
+
+  // ---------- the pop-up ----------
+  const popName = $("pop-name"), popMeta = pop.querySelector(".meta span"), popChip = pop.querySelector(".chip");
+  const popState = pop.querySelector(".state span"), popLed = pop.querySelector(".led"), popAct = pop.querySelector(".act"), popFacts = pop.querySelector("dl");
+  let popKey = "";
+  function teamOf(a) { const s = seatOf.get(a.seat); return s ? s.name : a.seat || "Unseated"; }
+  function popContent(o) {
+    if (o === "brain") {
+      const reading = everyone().filter((a) => a.mode === "read");
+      const line = reading.length
+        ? `${reading.map((a) => a.name).join(" and ")} ${reading.length > 1 ? "are" : "is"} reading it now. Every agent reads the code through this map first, a slice at a time instead of the whole repo.`
+        : "The map of the code. Every agent reads it first, a slice at a time instead of the whole repo.";
+      const facts = [["Map reads today", String(brainReadsToday)]];
+      if (lastRead) { const who = spriteFor(lastRead.agent); facts.push(["Last read", `${who ? who.name : lastRead.agent}, ${ago(lastRead.t)}${lastRead.scope ? `: ${lastRead.scope}` : ""}`]); }
+      facts.push(["Built", "by each session's start-up hook"]);
+      return { name: "Graphify brain", chip: "#ff8fb3", meta: "The shared code map", tip: reading.length ? "#ffd1e0" : "#a0607a", state: reading.length ? "Being read" : "Quiet", text: line, facts };
+    }
+    if (o === OWNER) {
+      const orc = spriteFor("orchestrator");
+      return { name: "You", chip: MODEL.human.c, meta: "The user", tip: "#ffffff", state: o.state === "talk" ? "Talking" : "At the orchestrator",
+        text: o.state === "talk" ? `Talking with ${orc ? orc.name.toLowerCase() : "the orchestrator"}.` : "You talk to the room through the orchestrator only.", facts: [] };
+    }
+    if (o.more) {
+      return { name: `${o.more.length} more subagent${o.more.length > 1 ? "s" : ""}`, chip: "#ffd27a", meta: `Waiting for a place · ${teamOf(o)}`, tip: TIP.wait, state: "Desk full",
+        text: "This desk has more subagents than places. Each one takes a place as soon as another finishes.",
+        facts: o.more.map((d) => [clip(text(d.name) || d.id, 40), clip(text(d.activity).trim() || text(d.state), 80)]) };
+    }
+    const m = MODEL[o.model] || MODEL.standard, d = o.doc, act = d && typeof d.activity === "string" && d.activity.trim() ? d.activity.trim() : "";
+    let state = o.state === "unknown" ? `Unknown: ${clip(o.rawState || "no state", 40)}` : wordOf(o), line;
+    if (o.mode === "go") { state = "Walking to the map"; line = `Going to the brain for ${o.read.scope}.`; }
+    else if (o.mode === "read") { state = "Reading the map"; line = `Reading ${o.read.scope}${o.read.files !== null ? `: ${o.read.files} files` : ""}${o.read.ktok !== null ? `, about ${o.read.ktok}k tokens` : ""}, instead of the whole repo.`; }
+    else if (o.mode === "back") { state = "Bringing context back"; line = act ? `Taking that back to: ${act}` : "Taking that back to its table."; }
+    else if (o.state === "off") line = o.session ? `Its session is closed.${act ? ` Last: ${act}` : ""}` : "Not started. It appears here when its seat's session starts.";
+    else if (o.state === "rest") line = `Resting: it has finished its work, and its session is still open.${act ? ` Last: ${act}` : ""}`;
+    else line = act || "No activity written yet.";
+    const sessionState = o.session ? text(o.session.state) : "";
+    const facts = [["Session", d || o.session ? `${text(o.session ? o.session.id : d.session) || "unnamed"}${o.session ? (sessionState ? ` (${sessionState})` : "") : " (not on the board)"}` : "None"], ["Map reads today", String(readsToday.get(o.id) || 0)]];
+    if (lockHolder === o) facts.push(["Deploy lock", "Held"]);
+    let meta = `${m.name} · ${teamOf(o)}`;
+    if (o.guest) {
+      const lead = BY.get(text(d && d.parent)) || BOTS.find((b) => b.seat === o.seat), from = d ? timeOf(d.started) ?? timeOf(d.createdAt) : null, upd = d ? timeOf(d.updatedAt) : null;
+      meta = `${m.name} · subagent of ${lead ? lead.name : "its lead"}`;
+      // The board has no start time unless the row carries one; otherwise this counts from when this page first saw the row.
+      facts.unshift(["Parent lead", lead ? lead.name : text(d && d.parent) || "Unknown"], ["Role", o.name], ["Model", m.name], ["Running for", span(Date.now() - (from ?? o.born))]);
+      if (upd !== null) facts.push(["Last update", ago(upd)]);
+    }
+    return { name: o.name, chip: m.c, meta, tip: o.state === "off" && o.mode === "seat" ? TIP.off : tipOf(o), state, text: line, facts };
+  }
+  function placePop() {
+    if (!sel) { if (!pop.hidden) pop.hidden = true; return; }
+    const c = popContent(sel), key = JSON.stringify(c);
+    if (key !== popKey) {
+      popKey = key;
+      popName.textContent = c.name; popMeta.textContent = c.meta; popChip.style.background = c.chip;
+      popState.textContent = c.state; popLed.style.background = c.tip; popAct.textContent = c.text;
+      popFacts.replaceChildren(...c.facts.flatMap(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dd.dataset.fact = k; return [dt, dd]; }));
+    }
+    pop.hidden = false;
+    const ox = sel === "brain" ? BRAIN.x : sel.x, oy = sel === "brain" ? BRAIN.y - 14 : sel.y - 20;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight, half = pw / 2;
+    const sx = Math.min(Math.max((ox - camX) * z, half + 8), cssW - half - 8);
+    // Above the bot when it fits inside the room, otherwise below it, never past the room's bottom edge.
+    const aboveY = oy * z, belowY = (sel === "brain" ? BRAIN.y + 14 : sel.y + 4) * z, below = aboveY - ph - 10 < 4;
+    pop.classList.toggle("below", below);
+    pop.style.left = `${Math.round(sx)}px`;
+    pop.style.top = `${Math.round(below ? Math.min(belowY, Math.max(4, cssH - ph - 12)) : aboveY)}px`;
+  }
+  function select(o, { focusPan = false } = {}) {
+    sel = o; popKey = "";
+    if (o && focusPan && canPan) { const ox = o === "brain" ? BRAIN.x : o.x; if (ox < camX + 20 || ox > camX + viewW - 20) camX = Math.min(Math.max(ox - viewW / 2, 0), W - viewW); }
+    placePop(); if (!playing) draw();
+  }
+  pop.addEventListener("pointerdown", (e) => e.stopPropagation());
+  pop.querySelector(".x").addEventListener("click", () => {
+    const was = sel; select(null);
+    const btn = was && roster.querySelector(`button[data-id="${CSS.escape(was === "brain" ? "brain" : was.id)}"]`);
+    if (btn && document.activeElement && pop.contains(document.activeElement)) btn.focus({ preventScroll: true });
+  });
+
+  // ---------- keyboard and screen readers: a hidden roster that drives the pop-up ----------
+  function addToRoster(o) {
+    const li = document.createElement("li"), btn = document.createElement("button");
+    btn.type = "button"; btn.dataset.id = o === "brain" ? "brain" : o.id;
+    btn.addEventListener("focus", () => select(o, { focusPan: true }));
+    btn.addEventListener("click", () => select(o, { focusPan: true }));
+    li.append(btn); roster.append(li);
+  }
+  function updateRoster() {
+    for (const btn of roster.querySelectorAll("button")) {
+      const id = btn.dataset.id, o = id === "brain" ? "brain" : id === "owner" ? OWNER : BY.get(id) || guests.get(id);
+      if (!o) { btn.parentElement.remove(); continue; }
+      const says = o === "brain" ? `Graphify brain: ${brainReadsToday} map reads today` : o === OWNER ? "You, the user, at the orchestrator"
+        : `${o.name}, ${(MODEL[o.model] || MODEL.standard).name}, ${teamOf(o)}: ${o.state === "unknown" ? `unknown state ${clip(o.rawState, 40)}` : wordOf(o).toLowerCase()}`;
+      if (btn.textContent !== says) btn.textContent = says;
+    }
+  }
+  for (const a of BOTS) addToRoster(a);
+  if (OWNER) addToRoster(OWNER);
+  addToRoster("brain");
+
+  // ---------- pointer: click to open, drag to look around ----------
+  let down = null;
+  function hitAt(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return undefined;
+    const wx = (clientX - r.left) / z + camX, wy = (clientY - r.top) / z;
+    let best = null, bd = 11;
+    for (const a of [...everyone(), ...overflow.values(), ...(OWNER ? [OWNER] : [])]) { const d = Math.hypot(a.x - wx, a.y - 8 - wy); if (d < bd) { bd = d; best = a; } }
+    if (!best && Math.hypot(BRAIN.x - wx, BRAIN.y - wy) < 18) best = "brain";
+    return best;
+  }
+  scene.addEventListener("pointerdown", (e) => { if (e.button === 0 || e.pointerType !== "mouse") down = { x: e.clientX, y: e.clientY, cam: camX, moved: false }; });
+  addEventListener("pointermove", (e) => {
+    if (!down) {
+      if (e.pointerType === "mouse" && scene.contains(e.target)) { const h = hitAt(e.clientX, e.clientY) || null; if (h !== hover) { hover = h && h !== "brain" ? h : null; scene.classList.toggle("over-bot", Boolean(h)); if (!playing) draw(); } }
+      return;
+    }
+    const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 6 || Math.abs(e.clientY - down.y) > 6) down.moved = true;
+    if (down.moved && canPan) {
+      camX = Math.min(Math.max(down.cam - dx / z, 0), W - viewW); scene.classList.add("panning");
+      if (!panned) { panned = true; hint.hidden = true; }
+      if (!playing) draw();
+    }
+  });
+  addEventListener("pointerup", (e) => {
+    if (!down) return;
+    const was = down; down = null; scene.classList.remove("panning");
+    if (was.moved) return;
+    const hit = hitAt(e.clientX, e.clientY);
+    if (hit !== undefined) select(hit);
+  });
+  addEventListener("pointercancel", () => { down = null; scene.classList.remove("panning"); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && sel) select(null); });
+
+  // ---------- sizing (a resize wipes the canvas, so every resize redraws at once) ----------
+  function size() {
+    cssW = scene.clientWidth || 1; cssH = scene.clientHeight || 1; dpr = Math.min(2, window.devicePixelRatio || 1);
+    z = Math.max(cssW / W, cssH / H, 0.5); viewW = cssW / z; canPan = viewW < W - 0.5;
+    const bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
+    if (canvas.width !== bw) canvas.width = bw;
+    if (canvas.height !== bh) canvas.height = bh;
+    camX = canPan ? Math.min(Math.max(camX || BRAIN.x - viewW / 2, 0), W - viewW) : 0;
+    scene.classList.toggle("can-pan", canPan);
+    hint.hidden = !canPan || panned;
+    draw();
+  }
+  function draw() {
+    try { layer("world", renderWorld); layer("screen", renderScreen); layer("pop-up", placePop); }
+    catch (err) { drawError = String(err && err.message); }
+  }
+
+  // ---------- the loop, and Reduce Motion ----------
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  let playing = !motionQuery.matches, looping = false, last = 0;
+  function frame(now) {
+    try {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      if (playing && !document.hidden) { T += dt; ticks++; guard("update", () => update(dt)); }
+      draw();
+      if (dayKey(Date.now()) !== today) guard("recount", recount);
+    } finally {
+      // Whatever happened above, the next frame is booked, so one bad frame can never stop the room.
+      if (playing) requestAnimationFrame(frame); else looping = false;
+    }
+  }
+  function setPlaying(on) {
+    playing = on;
+    playBtn.dataset.playing = String(on);
+    playBtn.lastElementChild.textContent = on ? "Pause animations" : "Play animations";
+    $("play-glyph").setAttribute("d", on ? "M0 0h2v6H0zM4 0h2v6H4z" : "M0 0h2v6H0zM2 1h2v4H2zM4 2h2v2H4z");
+    if (!on) {
+      // A still frame: everyone home, nothing in flight.
+      walkQueue = []; envelopes.length = 0; parcels.length = 0; bursts.length = 0;
+      for (const g of [...guests.values()]) if (g.leaving) dropGuest(g);
+      for (const a of everyone()) { a.mode = "seat"; a.x = a.home.x; a.y = a.home.y; a.carry = false; a.pending = null; a.flash = 0; a.ap = -1; }
+      draw();
+    } else if (!looping) { looping = true; last = 0; requestAnimationFrame(frame); }
+  }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  if (motionQuery.addEventListener) motionQuery.addEventListener("change", (e) => setPlaying(!e.matches));
+
+  // ---------- read-only hook for tests ----------
+  Object.defineProperty(window, "__room", { configurable: true, value: Object.freeze({
+    state: () => ({
+      ready, status, empty: roomEmpty, playing, walkers: walkers(), queue: walkQueue.length, envelopes: envelopes.length, parcels: parcels.length,
+      hud: hud.textContent, camX, z, drawError, logicError, ticks, sign: signFit, subscriptions: unsubscribes.length, overflow: [...overflow.values()].map((o) => o.more.length), lockHolder: lockHolder && lockHolder.id ? lockHolder.id : null,
+      brain: { x: (BRAIN.x - camX) * z, y: BRAIN.y * z },
+      agents: everyone().map((a) => ({ id: a.id, name: a.name, model: a.model, seat: a.seat, state: a.state, mode: a.mode, x: a.x, y: a.y, guest: a.guest, leaving: Boolean(a.leaving), parent: a.doc ? text(a.doc.parent) : "",
+        reads: readsToday.get(a.id) || 0, screen: { x: (a.x - camX) * z, y: (a.y - 8) * z } })),
+    }),
+  }) });
+
+  $("note").textContent = `Only what happens after you open this page is animated, so nothing from earlier is replayed. Map reads count from midnight, ${place} time.`;
+  drawBackground();
+  addEventListener("resize", size);
+  if ("ResizeObserver" in window) new ResizeObserver(size).observe(scene);
+  size();
+  setPlaying(playing);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw, () => {});
+  setInterval(() => { guard("recount", recount); if (sel && !playing) layer("pop-up", placePop); }, 60000);
+  guard("board", applyBoard);
+  connect();
+})();
+</script>

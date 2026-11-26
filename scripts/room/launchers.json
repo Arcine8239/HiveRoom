@@ -1,0 +1,27 @@
+{
+  "_comment": "How `room spawn` starts a seat on each platform, and how `room msg send` nudges a running session. Commands run inside tmux (a window per session); {model}, {promptFile} and {systemFile} are filled in by `room spawn`. These are templates: check the flags against the CLI version you have installed and edit them here. `manual` starts nothing: it prints the prompt for you to paste into any chat.",
+  "claude": {
+    "start": "claude --model {model} --append-system-prompt \"$(cat {systemFile})\" \"$(cat {promptFile})\"",
+    "nudge": "tmux"
+  },
+  "codex": {
+    "start": "codex --model {model} \"$(cat {systemFile} {promptFile})\"",
+    "nudge": "tmux"
+  },
+  "gemini": {
+    "start": "gemini --model {model} --prompt-interactive \"$(cat {systemFile} {promptFile})\"",
+    "nudge": "tmux"
+  },
+  "opencode": {
+    "start": "opencode --model {model} --prompt \"$(cat {systemFile} {promptFile})\"",
+    "nudge": "tmux"
+  },
+  "aider": {
+    "start": "aider --model {model} --message-file {promptFile}",
+    "nudge": "none"
+  },
+  "manual": {
+    "start": null,
+    "nudge": "none"
+  }
+}

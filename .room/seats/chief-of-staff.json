@@ -1,0 +1,22 @@
+{
+  "seat": "chief-of-staff",
+  "model": "{{models.chief-of-staff.lead}}",
+  "narrow": false,
+  "alwaysOn": true,
+  "skills": [
+    "caveman"
+  ],
+  "required": [
+    "caveman"
+  ],
+  "clis": [],
+  "outcomeBranch": null,
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "cos",
+      "name": "Chief of staff",
+      "model": "{{models.chief-of-staff.lead}}"
+    }
+  ]
+}

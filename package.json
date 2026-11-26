@@ -1,0 +1,33 @@
+{
+  "name": "hiveroom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HiveRoom: a room of AI coding sessions that build your project together through a shared board. Works with any AI tool that can run a shell.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "room": "scripts/room/room.mjs",
+    "hiveroom": "scripts/room/room.mjs"
+  },
+  "scripts": {
+    "test": "node --test 'scripts/**/*.test.mjs'",
+    "room": "node scripts/room/room.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "ai-agents",
+    "multi-agent",
+    "agentic",
+    "orchestration",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "aider",
+    "opencode",
+    "mcp",
+    "ruflo",
+    "graphify"
+  ]
+}

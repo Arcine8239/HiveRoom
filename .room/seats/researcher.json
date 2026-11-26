@@ -1,0 +1,28 @@
+{
+  "seat": "researcher",
+  "model": "{{models.researcher.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman"
+  ],
+  "required": [
+    "caveman"
+  ],
+  "clis": [],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "rs",
+      "name": "Researcher",
+      "model": "{{models.researcher.lead}}"
+    },
+    {
+      "id": "rs-trim",
+      "name": "Page trimmer",
+      "model": "{{models.researcher.trimmer}}",
+      "narrow": true
+    }
+  ]
+}

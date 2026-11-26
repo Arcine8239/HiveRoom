@@ -1,0 +1,25 @@
+name: room-check
+# Ruflo always, Graphify only: the same `room check` the pre-push hook runs, for platforms and people that skip hooks.
+on:
+  pull_request:
+  push:
+    branches: ["room/**"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: room-board
+          path: .room/board
+        continue-on-error: true   # no board branch yet: nothing to check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: room tests
+        run: node --test 'scripts/**/*.test.mjs'
+      - name: room check
+        run: |
+          [ -d .room/board ] && echo local > .room/board/.mode || true
+          node scripts/room/room.mjs check --all

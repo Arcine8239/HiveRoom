@@ -1,0 +1,39 @@
+{
+  "seat": "prod-ai",
+  "model": "{{models.prod-ai.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "required": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [
+    "ponytail",
+    "rtk",
+    "ctx7"
+  ],
+  "outcomeBranch": "room/{task}",
+  "sourceRevision": "room/{task}",
+  "agents": [
+    {
+      "id": "ai1",
+      "name": "AI lead",
+      "model": "{{models.prod-ai.lead}}"
+    },
+    {
+      "id": "ai2",
+      "name": "AI builder",
+      "model": "{{models.prod-ai.builders}}"
+    }
+  ]
+}

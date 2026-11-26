@@ -1,0 +1,327 @@
+<div align="center">
+
+# HiveRoom
+
+**A team of AI coding agents that build your project together, while you talk to just one of them.**
+
+Works with Claude Code, Codex, Gemini CLI, Aider, OpenCode, or any chat you can paste into.
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933)
+![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Tests: 379 passing](https://img.shields.io/badge/tests-379%20passing-brightgreen)
+
+<img src="docs/images/room-view.png" alt="The HiveRoom Room View: a pixel-art office where every agent sits at its team's desk, with a live message board underneath" width="860">
+
+*The Room View: who is working on what, live, with the message board underneath.*
+
+</div>
+
+---
+
+## What is HiveRoom?
+
+HiveRoom turns one AI assistant into a small software team. You describe what you want in plain English to a single **orchestrator**. Behind it, specialist **seats** (a planner, a plan critic, frontend, backend and AI builders, a verifier, an integrator and more) plan the work, build it in parallel on separate git branches, test it, and ship it through one safe route.
+
+The seats coordinate through a shared **board** (tasks, messages, locks) and a small command-line tool, `room`. You can watch everything happen in **Room View**, a live pixel-art office in your browser.
+
+### Why use it
+
+- **You talk to one seat.** Everything else is handled for you, and reported back in plain English.
+- **It works with any AI tool.** The board is plain files and git, the interface is a shell command. No vendor lock-in, and you can mix tools in one room.
+- **Real guard rails, not just advice.** Every task goes through [Ruflo](https://github.com/ruvnet/ruflo), every code read goes through [Graphify](https://pypi.org/project/graphifyy/), and a git hook and CI check enforce it.
+- **Safe shipping.** Only one seat can deploy, only while holding a lock, never by force-push.
+- **Zero dependencies.** The room itself is plain Node 22 scripts.
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    You([You]) -->|plain English| ORC[Orchestrator]
+    ORC --> COS[Chief of staff]
+    COS --> PLAN[Planner + plan critic]
+    COS --> PM[Prod manager]
+    PM --> FE[Frontend]
+    PM --> BE[Backend]
+    PM --> AI[AI layer]
+    FE & BE & AI --> VER[Verification]
+    VER --> INT[Integrator]
+    INT -->|deploy lock| SHIP[(main)]
+    subgraph BOARD [Shared board]
+      T[tasks] --- M[messages] --- L[locks]
+    end
+    ORC & COS & PLAN & PM & FE & BE & AI & VER & INT <--> BOARD
+    BOARD --> VIEW[Room View in your browser]
+```
+
+1. You tell the orchestrator what you want. It writes a request and waits for your **go**.
+2. The planner makes a plan and the plan critic attacks it. Big work is split across teams.
+3. Each task becomes a **Ruflo task**; teams build on their own `room/...` branches, reading code only through the **Graphify** map.
+4. Verification tests and attacks the result. It never fixes, it only reports.
+5. The integrator merges verified branches and deploys under the **deploy lock**, and rolls back if it fails.
+6. You get a plain-English report.
+
+---
+
+## Requirements
+
+| You need | Why |
+|---|---|
+| **Node.js 22 or newer** | the `room` command and Room View |
+| **git** | branches, the board's git mode, the safety hook |
+| **An AI tool** that can run shell commands | Claude Code, Codex, Gemini CLI, Aider or OpenCode. Or any chat, in manual mode |
+| **npm** and **Python 3 with pip** (optional but recommended) | `setup` installs Ruflo (npm) and Graphify (pip). Without them HiveRoom still starts, but the Ruflo and Graphify rules cannot be satisfied |
+| **tmux** (optional) | lets `room spawn` start sessions for you. Without it you paste prompts yourself |
+
+---
+
+## Install, step by step
+
+You add HiveRoom to **your own project**. Your project needs to be a git repo.
+
+### 1. Get HiveRoom
+
+```bash
+git clone https://github.com/Arcine8239/hiveroom.git
+```
+
+(Or click **Use this template** on GitHub to start a repo from it.)
+
+### 2. Copy it into your project
+
+From inside your project folder:
+
+```bash
+rsync -a --exclude .git --exclude README.md --exclude LICENSE ../hiveroom/ ./
+```
+
+No `rsync`? Copy these into your project root by hand: `.room/`, `scripts/`, `skills/`, `view/`, `docs/`, `.github/`, `.claude/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `DEFAULT-RULES.md`, `PROJECT-RULES.md`, `room.config.example.json`, `THIRD-PARTY-NOTICES.md`.
+
+> Keep your own `LICENSE` and `README.md`. HiveRoom's licence and the licences of its bundled skills are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+
+### 3. Install Ruflo and Graphify
+
+```bash
+bash scripts/room/setup.sh
+```
+
+You should see one line per tool, like `room: ruflo ready` and `room: graphify ready`. `room: map building` means Graphify is building the code map in the background (about a minute). The script is safe to run again, and never fails your session.
+
+### 4. Write your config
+
+```bash
+cp room.config.example.json room.config.json
+```
+
+Open `room.config.json` and fill in the `<placeholders>`. The ones that matter:
+
+| Setting | What to put |
+|---|---|
+| `project` | your project's name |
+| `workBranch` | the branch the room works from, for example `room/work` |
+| `deployBranch`, `defaultBranch` | usually `main` |
+| `timeZone` | for example `UTC` or `Europe/London` |
+| `sessionCap` | most AI sessions running at once, for example `6` |
+| `repoChecks` | one command that checks your repo, for example `npm test` |
+| `deployWorkflow` | your CI deploy file name in `.github/workflows/`, or `none` |
+| `launcher` | which AI tool to start seats with: `claude`, `codex`, `gemini`, `aider`, `opencode` or `manual` |
+| `launchers.<tool>.models` | map the three tiers to model names that tool accepts: `deep` (biggest), `standard`, `light` (smallest) |
+
+Prefer a guided setup? Skip this step: your AI tool will ask you these questions in step 6.
+
+### 5. Start the board and the safety hook
+
+```bash
+node scripts/room/room.mjs board init      # local mode: a folder on this machine
+node scripts/room/room.mjs hook install    # refuses pushes that skip the rules
+node scripts/room/room.mjs seat check      # should print "14 seats ok"
+```
+
+Tip: make `room` a short command with `alias room="node scripts/room/room.mjs"`, or run `npm link` in this folder.
+
+**Several machines or cloud sessions?** Use git mode, where the board lives on a `room-board` branch of your repo:
+`room board init --git` (it uses your `origin` remote).
+
+### 6. Open your AI tool and start the room
+
+Pick your tool:
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+```text
+/room-setup      # first time only: asks about your project and checks everything
+/room-start      # opens the room; you are now talking to the orchestrator
+```
+
+Claude Code also gets two hooks from `.claude/settings.json`: a read gate (blocks reading code that skipped Graphify) and a skill gate.
+</details>
+
+<details>
+<summary><b>Codex, Gemini CLI, Aider, OpenCode</b></summary>
+
+Start the tool in your project and say:
+
+```text
+Read AGENTS.md, then follow skills/room-setup/SKILL.md.
+```
+
+and later:
+
+```text
+Follow skills/room-start/SKILL.md.
+```
+
+To let HiveRoom start more seats for you, set `launcher` in `room.config.json` and check the start command for your tool in [`scripts/room/launchers.json`](scripts/room/launchers.json) (see [Platform support](#platform-support-and-honest-limits)).
+</details>
+
+<details>
+<summary><b>Any chat (manual mode)</b></summary>
+
+```bash
+node scripts/room/room.mjs spawn orchestrator --launcher manual
+```
+
+It prints two file paths. Paste the system text and the first message into any chat. Whenever the AI needs a `room` command run, run it and paste the output back.
+</details>
+
+### 7. Open the Room View
+
+```bash
+node scripts/room/room.mjs view --open
+```
+
+Opens `http://127.0.0.1:4747/`: the live office, a status bar (sessions, queue, deploy lock), and the message board.
+
+---
+
+## Your first build
+
+1. In the orchestrator's chat, say what you want, in your own words: *"Add a dark-mode toggle to the settings page."*
+2. The orchestrator shows you a short request and asks **"Send this?"** Say **go**.
+3. Watch Room View: the planner, then the teams, light up. Messages appear on the board.
+4. When verification passes, the integrator ships it. You get a plain-English summary.
+
+Small, safe fixes can take the **fast lane** (the efficiency seat); anything touching auth, user data, a database or deploy settings always takes the full route.
+
+---
+
+## The seats
+
+| Seat | Tier | What it does |
+|---|---|---|
+| **orchestrator** | deep | Your only contact. Turns your words into a request and waits for your go. |
+| **chief of staff** | standard | Routes messages, keeps the board, enforces the session cap. |
+| **planner** | deep | Turns a request into a plan split across teams. |
+| **plan critic** | deep | Attacks every plan before it goes out. |
+| **brainstorm** | standard | A council of viewpoints when there are several ways to build something. |
+| **researcher** | standard | Finds things out, with sources. Never builds. |
+| **prod manager** | standard | Runs the build teams. |
+| **frontend / backend / AI** | standard (one deep frontend lead) | Build in their own areas, on task branches. |
+| **verification** | standard | Tests and attacks finished work. Never fixes. |
+| **integrator** | standard | Merges verified branches and deploys under the lock. |
+| **efficiency** | standard | Fast lane for small, safe fixes. |
+| **archivist** | standard | Keeps logs and notes. |
+
+**Tiers** (`deep`, `standard`, `light`) are abstract. `room.config.json` maps each to a real model for each AI tool, so the same room runs on any of them.
+
+---
+
+## Rules
+
+- [`DEFAULT-RULES.md`](DEFAULT-RULES.md): rules that hold for every project. You can edit them.
+- [`PROJECT-RULES.md`](PROJECT-RULES.md): yours, one rule per line in your exact words. The orchestrator adds to it when you set a standing rule.
+- [`.room/rules.md`](.room/rules.md): the working rules every seat follows (branches, locks, handoffs, wrap-up).
+
+## Ruflo and Graphify: always on
+
+| | What is enforced | How |
+|---|---|---|
+| **Ruflo, always** | Every task has a Ruflo task id. Every handoff and report carries it. | `room msg send` and `room task` refuse without it. `room check` fails in the pre-push hook and in CI. |
+| **Graphify only** | Seats read code only through `room read <path-or-question>`. | Claude Code: a hook blocks other reads, sub-agents included. Everywhere: `room guard` and `room check` flag handoffs for files nobody read through the map. |
+
+## Skills
+
+Type these as slash commands in Claude Code. In other tools, open `skills/<name>/SKILL.md` and follow it.
+
+| Room | Project |
+|---|---|
+| `room-setup`, `room-start`, `room-end` | `brainstorm`, `plan` |
+| `room-status`, `room-handoff` | `review`, `security-review` |
+| `side-brainstorm`, `side-task` (quick side jobs off your project) | `verify`, `debug`, `tdd` |
+| `overnight-build` (it decides alone and reports in the morning) | `fast-lane`, `deploy-checklist` |
+| `tool-setup` (teach the room a new tool) | |
+
+It also bundles design and engineering skills such as `impeccable`, `ui-ux-pro-max`, `systematic-debugging`, `test-driven-development`, `writing-plans`, and security skills from Trail of Bits and Cloudflare.
+
+## Adding your own tools
+
+HiveRoom ships with only what it can bring itself: Ruflo, Graphify, git and Node. To teach it anything else (a web crawler, a search API, a docs lookup, a database tool), run the **`tool-setup`** skill. It asks what the tool is for, when it should be used, where it lives and how it is installed, and whether the room *may* use it or *must* use it. Mandatory tools are checked by `room check`.
+
+---
+
+## Command cheat sheet
+
+```bash
+room board init | get | set | update | list | acquire | release
+room task create | assign | status | list
+room msg send --task t1 --from be1 --to verification --kind handoff --ruflo <id>
+room msg inbox --to <seat>
+room read <path-or-question>       # Graphify code map
+room check                         # the rules, as a check
+room spawn <seat>                  # start a seat
+room view --open                   # Room View
+room sweep                         # re-ping stale handoffs and stalled sessions
+```
+
+Full reference: [`docs/CLI.md`](docs/CLI.md). Design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+---
+
+## Platform support and honest limits
+
+| | Status |
+|---|---|
+| Board, `room` CLI, checks, pre-push guard, Room View | Tested: 379 tests pass, including two clones racing for one lock and Room View in a real browser |
+| Claude Code hooks | Tested |
+| Starting seats automatically in **Codex, Gemini CLI, Aider, OpenCode** | **Not tested.** Their entries in `launchers.json` are templates: check the flags against your installed version. `manual` always works |
+| Aider | Cannot be nudged once running, so it reads its inbox by itself |
+| Cost tracking | Not included. Add one with `tool-setup` if you want it |
+
+---
+
+## FAQ and troubleshooting
+
+**`room: ruflo failed` or `skipped` in setup.** You need `npm` (Ruflo) and Python 3 with `pip` (Graphify). Install them and run `bash scripts/room/setup.sh` again.
+
+**`room read` says "the map is still building".** Wait a minute and try again. Graphify builds the map in the background.
+
+**`room msg send` says a handoff needs a rufloTask.** That is the rule working. Create the Ruflo task first, then pass its id with `--ruflo`.
+
+**`seat check` says a `{{placeholder}}` has no value.** A setting in `room.config.json` is still a `<placeholder>`. Fill it in (use `none` for `deployWorkflow` if you have no deploy workflow).
+
+**A push is refused.** The pre-push hook blocks pushes to your deploy branch except through `room ship`, force-pushes, branch deletes, and `room/*` branches that fail `room check`. Read the one-line reason it prints.
+
+**Do I need an API key?** HiveRoom itself needs none. Your AI tool brings its own.
+
+**Is my code sent anywhere?** The Graphify map is built locally with every model backend switched off. Which model sees your code is up to the AI tool you choose.
+
+---
+
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md). Maintainers: [`MAINTAINING.md`](MAINTAINING.md).
+
+## Contributing
+
+Issues and pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md). Run the tests with:
+
+```bash
+node --test 'scripts/**/*.test.mjs'
+```
+
+## Licence
+
+HiveRoom is MIT licensed, copyright Kshitij Mutyala. Bundled skills keep their own licences (some are Apache-2.0, CC BY 4.0 or CC BY-SA 4.0): see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

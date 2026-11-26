@@ -1,0 +1,6 @@
+node_modules/
+graphify-out/
+.room/board/
+.room/run/
+.room/local/
+.env

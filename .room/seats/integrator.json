@@ -1,0 +1,26 @@
+{
+  "seat": "integrator",
+  "model": "{{models.integrator.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "verification-before-completion"
+  ],
+  "required": [
+    "caveman",
+    "verification-before-completion"
+  ],
+  "clis": [
+    "rtk"
+  ],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "in",
+      "name": "Integrator",
+      "model": "{{models.integrator.lead}}"
+    }
+  ]
+}

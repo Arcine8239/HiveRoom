@@ -1,0 +1,28 @@
+{
+  "seat": "planner",
+  "model": "{{models.planner.lead}}",
+  "narrow": false,
+  "alwaysOn": true,
+  "skills": [
+    "caveman",
+    "writing-plans"
+  ],
+  "required": [
+    "caveman",
+    "writing-plans"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "pl",
+      "name": "Planner",
+      "model": "{{models.planner.lead}}"
+    }
+  ]
+}

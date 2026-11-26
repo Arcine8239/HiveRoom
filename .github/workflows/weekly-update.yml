@@ -1,0 +1,89 @@
+# Maintainer automation. Runs ONLY on the official repository, so forks, template copies and downloads never run it.
+#
+# Every week:
+#   1. `drift`  : runs the tests and `scripts/maintain/drift.mjs` (newer pinned tools, vendored skills behind upstream).
+#                 With no AI key set, it stops here and opens a "Weekly update" issue with the report. No key needed.
+#   2. `update` : only if the ANTHROPIC_API_KEY repository secret exists. A fresh AI session follows
+#                 .github/maintainer/weekly-update.md, makes the safe updates and the changelog entry, and a pull request is opened.
+#                 It never merges. You review and merge it.
+#
+# One-time setup is in MAINTAINING.md. Pin each `uses:` to a release you have checked.
+name: weekly-update
+on:
+  schedule:
+    - cron: "23 20 * * 0"   # Sunday 20:23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+jobs:
+  drift:
+    if: github.repository == 'Arcine8239/hiveroom'
+    runs-on: ubuntu-latest
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is an AI key configured?
+        id: key
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else echo "has_key=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Tests and drift report
+        run: |
+          set +e
+          cp room.config.example.json room.config.json
+          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("room.config.json","utf8"));Object.assign(c,{project:"HiveRoom",workBranch:"room/work",deployBranch:"main",defaultBranch:"main",timeZone:"UTC",sessionCap:8,repoChecks:"npm test",deployWorkflow:"none",launcher:"manual"});fs.writeFileSync("room.config.json",JSON.stringify(c,null,2))'
+          node --test 'scripts/**/*.test.mjs' > /tmp/tests.txt 2>&1
+          {
+            echo "Tests: $(grep -E '^# (tests|pass|fail|skipped)' /tmp/tests.txt | tr '\n' ' ')"
+            echo
+            node scripts/maintain/drift.mjs
+          } > /tmp/drift.md
+          cat /tmp/drift.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drift
+          path: /tmp/drift.md
+      - name: Open an issue when no AI key is set
+        if: steps.key.outputs.has_key != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Weekly update $(date -u +%Y-%m-%d)" --body-file /tmp/drift.md
+
+  update:
+    needs: drift
+    if: needs.drift.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: drift
+          path: /tmp
+      - name: Let the AI session make the updates
+        uses: anthropics/claude-code-action@v1   # check its README for current inputs; pin to a release tag
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Follow .github/maintainer/weekly-update.md exactly. The drift report is at /tmp/drift.md.
+            Edit files in the working tree only. Do not commit, push or open a pull request: a later step does that.
+            Write the pull request body to /tmp/pr-body.md.
+      - name: Open the pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: weekly-update
+          delete-branch: true
+          title: "Weekly update"
+          commit-message: "Weekly update"
+          body-path: /tmp/pr-body.md
+          labels: automated

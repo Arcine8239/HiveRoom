@@ -1,0 +1,43 @@
+{
+  "seat": "efficiency",
+  "model": "{{models.efficiency.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "required": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [
+    "ponytail",
+    "rtk"
+  ],
+  "outcomeBranch": "room/fast-{task}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "ef",
+      "name": "Efficiency planner",
+      "model": "{{models.efficiency.lead}}"
+    },
+    {
+      "id": "ef1",
+      "name": "Builder 1",
+      "model": "{{models.efficiency.builders}}"
+    },
+    {
+      "id": "ef2",
+      "name": "Builder 2",
+      "model": "{{models.efficiency.builders}}"
+    }
+  ]
+}

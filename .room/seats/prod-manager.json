@@ -1,0 +1,38 @@
+{
+  "seat": "prod-manager",
+  "model": "{{models.prod-manager.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "subagent-driven-development"
+  ],
+  "required": [
+    "caveman",
+    "subagent-driven-development"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [],
+  "outcomeBranch": null,
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "pm",
+      "name": "Prod manager",
+      "model": "{{models.prod-manager.lead}}"
+    },
+    {
+      "id": "pcm",
+      "name": "Prod critical manager",
+      "model": "{{models.prod-manager.critical}}"
+    },
+    {
+      "id": "pm1",
+      "name": "Helper",
+      "model": "{{models.prod-manager.helpers}}"
+    }
+  ]
+}

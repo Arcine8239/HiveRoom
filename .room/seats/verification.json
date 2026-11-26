@@ -1,0 +1,51 @@
+{
+  "seat": "verification",
+  "model": "{{models.verification.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "trailofbits-differential-review",
+    "trailofbits-sharp-edges",
+    "trailofbits-vulnerability-triage-brocards",
+    "cloudflare-security-audit",
+    "caveman",
+    "requesting-code-review",
+    "verification-before-completion"
+  ],
+  "required": [
+    "caveman",
+    "trailofbits-differential-review",
+    "trailofbits-sharp-edges",
+    "trailofbits-vulnerability-triage-brocards",
+    "cloudflare-security-audit",
+    "requesting-code-review",
+    "verification-before-completion"
+  ],
+  "clis": [
+    "rtk"
+  ],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "vf",
+      "name": "App tester",
+      "model": "{{models.verification.lead}}"
+    },
+    {
+      "id": "vf-rev",
+      "name": "Code reviewer",
+      "model": "{{models.verification.reviewer}}"
+    },
+    {
+      "id": "vf-sec",
+      "name": "Security reviewer",
+      "model": "{{models.verification.security}}"
+    },
+    {
+      "id": "vf-verdict",
+      "name": "Verdict",
+      "model": "{{models.verification.verdict}}"
+    }
+  ]
+}

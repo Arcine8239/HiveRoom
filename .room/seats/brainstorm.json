@@ -1,0 +1,46 @@
+{
+  "seat": "brainstorm",
+  "model": "{{models.brainstorm.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "claude-council",
+    "anti-sycophancy",
+    "caveman"
+  ],
+  "required": [
+    "caveman",
+    "claude-council",
+    "anti-sycophancy"
+  ],
+  "clis": [],
+  "outcomeBranch": "{{workBranch}}",
+  "sourceRevision": "{{workBranch}}",
+  "agents": [
+    {
+      "id": "bs",
+      "name": "Council chair",
+      "model": "{{models.brainstorm.lead}}"
+    },
+    {
+      "id": "bs1",
+      "name": "The Architect",
+      "model": "{{models.brainstorm.members}}"
+    },
+    {
+      "id": "bs2",
+      "name": "The Skeptic",
+      "model": "{{models.brainstorm.members}}"
+    },
+    {
+      "id": "bs3",
+      "name": "The Pragmatist",
+      "model": "{{models.brainstorm.members}}"
+    },
+    {
+      "id": "bs4",
+      "name": "The Researcher",
+      "model": "{{models.brainstorm.members}}"
+    }
+  ]
+}

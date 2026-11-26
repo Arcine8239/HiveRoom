@@ -1,0 +1,50 @@
+#!/bin/sh
+# Agent room: the pre-push guard (t9). Installed into every room checkout by `seat.mjs activate` and by setup.sh.
+# Git runs it before a push and hands it one line per ref on standard input: <local ref> <local sha> <remote ref> <remote sha>.
+# It refuses four things, each with one plain line, and lets everything else through:
+#   1. a push to the deploy branch (room.config.json deployBranch, "main" when it cannot be read) unless ROOM_DEPLOY_PUSH is set.
+#      Only scripts/room/ship.mjs sets it, on the one git child that pushes the deploy branch, so nothing outlives that push.
+#   2. a forced push (the remote's commit is not an ancestor of what is pushed; also when that commit is not in this clone).
+#   3. deleting anything on the remote (branches, tags, the deploy branch).
+#   4. a push of a room/* branch whose tasks or handoffs fail `room check` (no Ruflo task id, files never read through `room read`).
+# This stops mistakes, not a deliberate bypass: `git push --no-verify` skips every hook.
+
+zero=0000000000000000000000000000000000000000
+deploy=main
+top=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$top" ] && [ -r "$top/room.config.json" ] && command -v node >/dev/null 2>&1; then
+  name=$(node -e 'try{const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).deployBranch;if(typeof b==="string"&&/^[A-Za-z0-9._\/-]+$/.test(b))process.stdout.write(b)}catch{}' "$top/room.config.json" 2>/dev/null)
+  [ -n "$name" ] && deploy=$name
+fi
+
+refuse() {
+  echo "room: $1" >&2
+  exit 1
+}
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$remote_ref" ] && continue
+  case "$local_sha" in
+    *[!0]*) ;;
+    *)
+      refuse "deleting $remote_ref is not allowed"
+      ;;
+  esac
+  case "$remote_ref" in
+    refs/heads/room/*)
+      # 4. Ruflo always and Graphify only: `room check` (task ids on tasks and handoffs, files read through `room read`). It passes when no board exists yet.
+      if [ -n "$top" ] && [ -f "$top/scripts/room/room.mjs" ] && command -v node >/dev/null 2>&1; then
+        node "$top/scripts/room/room.mjs" check --branch "${remote_ref#refs/heads/}" --quiet || refuse "room check failed for ${remote_ref#refs/heads/}: fix the items listed above, then push again"
+      fi
+      ;;
+  esac
+  if [ "$remote_ref" = "refs/heads/$deploy" ] && [ -z "${ROOM_DEPLOY_PUSH:-}" ]; then
+    refuse "pushes to $deploy go through 'node scripts/room/ship.mjs merge' while you hold the deploy lock"
+  fi
+  case "$remote_sha" in
+    *[!0]*)
+      git merge-base --is-ancestor "$remote_sha" "$local_sha" >/dev/null 2>&1 || refuse "force-pushing $remote_ref is not allowed"
+      ;;
+  esac
+done
+exit 0

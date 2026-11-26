@@ -1,0 +1,47 @@
+{
+  "seat": "prod-backend",
+  "model": "{{models.prod-backend.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "trailofbits-sharp-edges",
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "required": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion",
+    "trailofbits-sharp-edges"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [
+    "ponytail",
+    "rtk",
+    "ctx7"
+  ],
+  "outcomeBranch": "room/{task}",
+  "sourceRevision": "room/{task}",
+  "agents": [
+    {
+      "id": "be1",
+      "name": "Backend lead",
+      "model": "{{models.prod-backend.lead}}"
+    },
+    {
+      "id": "be2",
+      "name": "Backend builder",
+      "model": "{{models.prod-backend.builders}}"
+    },
+    {
+      "id": "be3",
+      "name": "Backend scout",
+      "model": "{{models.prod-backend.scout}}",
+      "narrow": true
+    }
+  ]
+}

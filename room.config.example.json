@@ -1,0 +1,137 @@
+{
+  "project": "<your project's name>",
+  "repoUrl": "<your-repo-url>",
+  "workBranch": "<branch the room's own files live on>",
+  "deployBranch": "<branch whose pushes deploy>",
+  "defaultBranch": "<your repo's default branch>",
+  "timeZone": "<IANA time zone, e.g. Europe/London>",
+  "sessionCap": "<most sessions at once, e.g. 8>",
+  "deployWorkflow": "<file name of the deploy workflow in .github/workflows/, or none>",
+  "repoChecks": "<one command that checks the repo, e.g. npm test>",
+  "launcher": "manual",
+  "launchers": {
+    "claude": {
+      "models": {
+        "deep": "<largest model>",
+        "standard": "<mid-size model>",
+        "light": "<smallest model>"
+      }
+    },
+    "codex": {
+      "models": {
+        "deep": "<largest model>",
+        "standard": "<mid-size model>",
+        "light": "<smallest model>"
+      }
+    },
+    "gemini": {
+      "models": {
+        "deep": "<largest model>",
+        "standard": "<mid-size model>",
+        "light": "<smallest model>"
+      }
+    },
+    "aider": {
+      "models": {
+        "deep": "<largest model>",
+        "standard": "<mid-size model>",
+        "light": "<smallest model>"
+      }
+    },
+    "opencode": {
+      "models": {
+        "deep": "<largest model>",
+        "standard": "<mid-size model>",
+        "light": "<smallest model>"
+      }
+    },
+    "manual": {
+      "models": {}
+    }
+  },
+  "board": {
+    "mode": "local",
+    "remote": "",
+    "branch": "room-board"
+  },
+  "protected": {
+    "resources": [],
+    "seatsAllowed": []
+  },
+  "budgets": {},
+  "keys": {},
+  "areas": {
+    "prod-frontend": [
+      "<frontend path>"
+    ],
+    "prod-backend": [
+      "<backend and data path>"
+    ],
+    "prod-ai": [
+      "<AI layer path>"
+    ]
+  },
+  "localStack": {
+    "install": "<optional: command that installs dependencies>",
+    "build": "<optional: command that builds the app>",
+    "builtDir": "<optional: folder the build writes, e.g. dist>",
+    "serve": "<optional: one command that serves the app on 127.0.0.1, with {port} for the port>",
+    "readyPath": "<optional: path that answers 200 when the app is up, e.g. />"
+  },
+  "models": {
+    "orchestrator": {
+      "lead": "deep"
+    },
+    "planner": {
+      "lead": "deep"
+    },
+    "chief-of-staff": {
+      "lead": "standard"
+    },
+    "archivist": {
+      "lead": "standard"
+    },
+    "brainstorm": {
+      "lead": "standard",
+      "members": "standard"
+    },
+    "plan-critic": {
+      "lead": "deep"
+    },
+    "researcher": {
+      "lead": "standard",
+      "trimmer": "light"
+    },
+    "efficiency": {
+      "lead": "standard",
+      "builders": "standard"
+    },
+    "prod-manager": {
+      "lead": "standard",
+      "critical": "deep",
+      "helpers": "standard"
+    },
+    "prod-frontend": {
+      "lead": "deep",
+      "helpers": "standard"
+    },
+    "prod-backend": {
+      "lead": "standard",
+      "builders": "standard",
+      "scout": "light"
+    },
+    "prod-ai": {
+      "lead": "standard",
+      "builders": "standard"
+    },
+    "verification": {
+      "lead": "standard",
+      "reviewer": "standard",
+      "security": "standard",
+      "verdict": "standard"
+    },
+    "integrator": {
+      "lead": "standard"
+    }
+  }
+}

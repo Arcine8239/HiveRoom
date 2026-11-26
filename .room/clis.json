@@ -1,0 +1,17 @@
+{
+  "ponytail": {
+    "source": "npm @dietrichgebert/ponytail (github.com/DietrichGebert/ponytail, MIT). A prompt-only skill; its hooks are never wired up.",
+    "install": "npm install -g --no-audit --no-fund @dietrichgebert/ponytail@5.3.2",
+    "check": "npm ls -g --depth=0 @dietrichgebert/ponytail@5.3.2 >/dev/null 2>&1"
+  },
+  "rtk": {
+    "source": "github.com/rtk-ai/rtk release v1.0.1, the rtk-oss build (Apache-2.0 only). SHA-256 from that release's checksums.txt. Telemetry stays off.",
+    "install": "set -euo pipefail; [ \"$(uname -m)\" = x86_64 ] || { echo 'rtk: this pin is for x86_64 Linux only' >&2; exit 1; }; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --retry 2 -o \"$d/rtk.tar.gz\" https://github.com/rtk-ai/rtk/releases/download/v1.0.1/rtk-oss-x86_64-unknown-linux-musl.tar.gz; echo \"a44e8ffc43981100b4ddf1710399a1649a6c874591aa6d0c0727fe6cbd983c41  $d/rtk.tar.gz\" | sha256sum -c --quiet -; tar -xzf \"$d/rtk.tar.gz\" -C \"$d\" rtk; mkdir -p \"$HOME/.local/bin\"; install -m 0755 \"$d/rtk\" \"$HOME/.local/bin/rtk\"; RTK_TELEMETRY_DISABLED=1 \"$HOME/.local/bin/rtk\" telemetry disable",
+    "check": "\"$HOME/.local/bin/rtk\" --version 2>/dev/null | grep -q '1\\.0\\.1'"
+  },
+  "ctx7": {
+    "source": "npm ctx7 (github.com/upstash/context7, MIT). Library docs from Context7's hosted service; run it with CTX7_TELEMETRY_DISABLED=1.",
+    "install": "npm install -g --no-audit --no-fund ctx7@0.6.1",
+    "check": "npm ls -g --depth=0 ctx7@0.6.1 >/dev/null 2>&1"
+  }
+}
