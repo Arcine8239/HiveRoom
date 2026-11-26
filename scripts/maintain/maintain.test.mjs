@@ -37,7 +37,8 @@ test("the maintainer docs say who does what and how to release", () => {
 test("the self-maintain workflow never merges, skips the official repo and needs a room config", () => {
   const w = read(".github/workflows/room-self-maintain.yml");
   assert.match(w, /github\.repository != 'Arcine8239\/HiveRoom'/);
-  assert.match(w, /hashFiles\('room\.config\.json'\)/);
+  assert.match(w, /-f room\.config\.json/);
+  assert.doesNotMatch(w.split("steps:")[0].split("jobs:")[1], /hashFiles/, "hashFiles is not allowed in a job-level if");
   assert.doesNotMatch(w, /gh pr merge|--auto|--force|push origin (main|master)/);
   assert.match(read("skills/self-maintain/SKILL.md"), /^name: self-maintain/m);
 });

@@ -4,6 +4,11 @@ All notable changes to HiveRoom are listed here, newest first. The format follow
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-26
+
+### Fixed
+- The `room-self-maintain` workflow was rejected by GitHub (`hashFiles` is not allowed in a job-level `if`). It now checks for `room.config.json` in a step.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added

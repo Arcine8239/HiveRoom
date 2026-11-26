@@ -1,7 +1,7 @@
 # Self-maintenance for YOUR project (this file is for people who downloaded HiveRoom into their own repo).
 # Every day it runs `room maintain apply` on a new branch and opens a pull request if there is something to update.
 # It never merges and never pushes to your default branch. Your tests must pass or nothing is proposed.
-# It does not run on the official HiveRoom repo (that one has its own weekly-update workflow) or in a repo with no room.config.json.
+# It does not run on the official HiveRoom repo, and does nothing in a repo with no room.config.json.
 # Turn it off by deleting this file. One setting is needed: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 name: room-self-maintain
 on:
@@ -13,17 +13,21 @@ permissions:
   pull-requests: write
 jobs:
   maintain:
-    if: github.repository != 'Arcine8239/HiveRoom' && hashFiles('room.config.json') != ''
+    if: github.repository != 'Arcine8239/HiveRoom'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Is there a room here?
+        id: cfg
+        run: if [ -f room.config.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No room.config.json, nothing to maintain."; fi
       - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ok == 'true'
         with:
           node-version: 22
       - name: Check and update
-        id: m
+        if: steps.cfg.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
