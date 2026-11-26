@@ -1,6 +1,6 @@
 {
   "name": "hiveroom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "HiveRoom: a room of AI coding sessions that build your project together through a shared board. Works with any AI tool that can run a shell.",
   "license": "MIT",

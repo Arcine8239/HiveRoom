@@ -13,23 +13,25 @@ test("the changelog follows Keep a Changelog: Unreleased first, then versions ne
   assert.match(c, /keepachangelog\.com/);
 });
 
-test("the weekly workflow runs only on the official repo, never merges, and keeps keys in secrets", () => {
+test("the weekly workflow is an alarm only: official repo only, read-only contents, no secrets, no merging", () => {
   const w = read(".github/workflows/weekly-update.yml");
   assert.match(w, /schedule:/);
   assert.equal([...w.matchAll(/if: github\.repository == 'Arcine8239\/HiveRoom'/g)].length, 1);
-  assert.match(w, /secrets\.ANTHROPIC_API_KEY/);
-  assert.doesNotMatch(w, /gh pr merge|--auto|git push/);
-  assert.doesNotMatch(w, /sk-[A-Za-z0-9]{10,}/);
+  assert.match(w, /contents: read/);
+  assert.doesNotMatch(w, /secrets\.|gh pr merge|git push|sk-[A-Za-z0-9]{10,}/);
 });
 
-test("the maintainer prompt forbids re-vendoring skills, licence edits, secrets and merging", () => {
-  const p = read(".github/maintainer/weekly-update.md");
-  for (const part of ["Re-vendor", "LICENSE", "key, token, email", "Merge", "CHANGELOG.md", "Needs a human"]) assert.ok(p.includes(part), part);
+test("the release workflow tags from scripts/room/VERSION on the official repo only", () => {
+  const w = read(".github/workflows/release.yml");
+  assert.match(w, /github\.repository == 'Arcine8239\/HiveRoom'/);
+  assert.match(w, /scripts\/room\/VERSION/);
+  assert.match(w, /gh release create/);
+  assert.doesNotMatch(w, /--force|-f /);
 });
 
-test("the maintainer docs say how to set up and release", () => {
+test("the maintainer docs say who does what and how to release", () => {
   const m = read("MAINTAINING.md");
-  for (const part of ["ANTHROPIC_API_KEY", "Releasing", "Needs a human", "only when the repository is"]) assert.ok(m.includes(part), part);
+  for (const part of ["maintainer session", "weekly-update", "release", "VERSION", "drift.mjs"]) assert.ok(m.includes(part), part);
 });
 
 test("the self-maintain workflow never merges, skips the official repo and needs a room config", () => {

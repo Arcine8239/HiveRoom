@@ -269,7 +269,7 @@ Your copy keeps itself current. It does this without the room: no board messages
 | **Locally, continuously** | `room maintain watch --every 24h` (set `"maintain": {"auto": "apply"}` in `room.config.json` to also apply on its own branch). |
 | **Model names and CLI flags** | Ask your AI to run the **`self-maintain`** skill. It checks each vendor's official docs and fixes the names in your config on the same kind of branch. |
 
-Releases come from [Releases](https://github.com/Arcine8239/HiveRoom/releases) on this repo. To follow a fork instead, set `maintain.upstream` in `room.config.json`.
+Model names per vendor: [`docs/MODELS.md`](docs/MODELS.md). Releases come from [Releases](https://github.com/Arcine8239/HiveRoom/releases) on this repo. To follow a fork instead, set `maintain.upstream` in `room.config.json`.
 
 ---
 

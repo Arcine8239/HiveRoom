@@ -17,15 +17,15 @@
 # /tmp/room-map-build.log. Nothing under graphify-out/ is committed (it is in .gitignore). scripts/room/map-read.mjs
 # tells an agent "still building" while the lock is held and the graph is not there yet.
 #
-# Ruflo (npm ruflo@3.56.7) is the room's task framework. It is an MCP server (`npx ruflo@3.56.7 mcp start`) or a CLI (`ruflo`).
+# Ruflo (npm ruflo@3.80.8) is the room's task framework. It is an MCP server (`npx ruflo@3.80.8 mcp start`) or a CLI (`ruflo`).
 #
 # Every install runs with a scrubbed environment (SCRUB, below): npm and pip run the install scripts of the packages they fetch, and those
 # must not see the session's keys (API keys, tokens...). What is kept is PATH, HOME, the locale, TMPDIR, the proxy and certificate
 # variables, and npm's and pip's own settings (npm_config_*, NPM_CONFIG_*, PIP_*) unless the name says it holds a credential or the value
 # is a URL with a password in it. The version checks (`ruflo --version`, `pip show`) run scrubbed too.
 
-RUFLO_VERSION="3.56.7"
-GRAPHIFY_VERSION="0.9.92"   # PyPI graphifyy
+RUFLO_VERSION="3.80.8"
+GRAPHIFY_VERSION="0.9.120"   # PyPI graphifyy
 STEP_TIMEOUT=100            # seconds, for every step
 MAP_TIMEOUT=600             # seconds, for the background map build
 MAP_LOG=/tmp/room-map-build.log
@@ -141,7 +141,7 @@ build_map() { # <sha>
   [ -n "$bin" ] || return 1
   # Graphify picks a model backend from any API key it finds, and falls back to a local model CLI when it finds none; --code-only never
   # calls one. Three layers: --code-only, the AI keys removed, and GRAPHIFY_BACKEND=none (Graphify's own switch that turns every model
-  # backend off, so that fallback cannot happen either; graphifyy 0.9.92, llm.py `_graphify_backend_setting`). Keep map-read.mjs in step.
+  # backend off, so that fallback cannot happen either; graphifyy 0.9.120, llm.py `_graphify_backend_setting`). Keep map-read.mjs in step.
   while IFS= read -r name; do unset_keys+=(-u "$name"); done < <(ai_key_names)
   printf '%s map build started for %s\n' "$(date -u +%FT%TZ)" "$sha" >>"$MAP_LOG"
   if timeout "$MAP_TIMEOUT" env "${unset_keys[@]}" GRAPHIFY_BACKEND=none "$bin" extract "$REPO" --code-only >>"$MAP_LOG" 2>&1 && [ -s "$MAP_DIR/graph.json" ]; then

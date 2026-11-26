@@ -93,7 +93,7 @@ function blockMessage(missing, where, last) {
   const skills = missing.filter((m) => !m.startsWith("mcp__"));
   const parts = [];
   if (skills.length) parts.push(`Missing ${skills.length === 1 ? "skill" : "skills"} ${skills.join(", ")}. Call ${skills.length === 1 ? "it" : "each"} with the Skill tool now.`);
-  if (tools.length) parts.push(`Missing Ruflo ${tools.length === 1 ? "call" : "calls"} ${tools.join(", ")}. Load ${tools.length === 1 ? "it" : "them"} (they are Ruflo tools: the MCP server, or npx ruflo@3.56.7 on the command line), then call ${tools.length === 1 ? "it" : "each"}.`);
+  if (tools.length) parts.push(`Missing Ruflo ${tools.length === 1 ? "call" : "calls"} ${tools.join(", ")}. Load ${tools.length === 1 ? "it" : "them"} (they are Ruflo tools: the MCP server, or npx ruflo@3.80.8 on the command line), then call ${tools.length === 1 ? "it" : "each"}.`);
   let text = `Skill gate (${where}): ${parts.join(" ")}`;
   if (last) text += " This is the last block: if a skill will not load, post a `blocker` to chief-of-staff naming it. The gate lets you through after this.";
   return text;

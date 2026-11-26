@@ -1,27 +1,23 @@
 # Maintaining HiveRoom
 
-This file is for the people who run the official repository. Users of HiveRoom do not need it.
+This file is for whoever runs the official repository. Users of HiveRoom do not need it.
 
-## The weekly update
-Every Sunday (20:23 UTC) `.github/workflows/weekly-update.yml` runs on GitHub, with nothing of anyone's room involved:
+## Who does what
+- **The maintainer session** (an AI session run from outside any user's room) does the upkeep: it reads the live room for new rules, workstyles and features, generalises them, bumps pinned tools after testing them, checks vendor docs for model names and CLI flags, updates `CHANGELOG.md`, bumps `scripts/room/VERSION` and pushes to `main`.
+- **`weekly-update`** (GitHub Actions, Sundays 20:23 UTC, official repo only) runs the tests and `scripts/maintain/drift.mjs` and keeps one open issue, "Updates available", when something drifted. It is only an alarm. It makes no changes and needs no secrets.
+- **`release`** (GitHub Actions) tags `vX.Y.Z` and publishes a GitHub release, with the changelog section as notes, whenever `scripts/room/VERSION` changes on `main`. Downloaded copies follow these tags (`room maintain`).
 
-1. It runs the tests and `scripts/maintain/drift.mjs`, which reports newer Ruflo and Graphify versions and vendored skills that are behind upstream.
-2. **No AI key set:** it opens a "Weekly update" issue with that report.
-3. **AI key set:** a fresh AI session follows `.github/maintainer/weekly-update.md`, makes the safe updates (pinned versions that still pass the tests, model names and flags confirmed from official documentation, README commands that no longer work) and adds an entry to `CHANGELOG.md`. A pull request is opened. It never merges and never re-vendors a skill: skills that are behind are listed under **Needs a human**.
+## A maintenance pass
+1. Compare the live room's rules, seats, skills and scripts with this repo. Generalise what is a workstyle or feature; strip product names, personal words, dates, keys, hosts, ids.
+2. `node scripts/maintain/drift.mjs`. For each newer Ruflo or Graphify: install it in a scratch folder, run what the room uses (`ruflo --version`, `graphify extract --code-only`, `graphify query`), run the tests, then bump every copy of the pin (setup.sh, `.mcp.json`, `skills/room-setup/templates/mcp.snippet.json`, the hook message).
+3. Check each vendor's official docs for model names and CLI flags; update `docs/MODELS.md` and `scripts/room/launchers.json`.
+4. `node --test 'scripts/**/*.test.mjs'` and the scrub greps (product name, emails, keys, session ids, board URL).
+5. Add to `CHANGELOG.md` under `[Unreleased]`. To release: move it under `## [x.y.z] - date`, set `scripts/room/VERSION` and `package.json` to x.y.z. The `release` workflow does the tag.
+6. Commit as the maintainer account, no AI trailer, normal push (never force).
 
-The job runs only when the repository is `Arcine8239/HiveRoom`, so forks, template copies and downloads do not run it. Run it by hand from the Actions tab (**weekly-update**, **Run workflow**).
+## One-time repository settings
+- **Settings, Actions, General, Workflow permissions:** "Read and write permissions" (the `release` workflow needs it).
+- Pin each `uses:` in `.github/workflows/` to a release tag you have checked.
 
-## One-time setup (in the repository's Settings)
-1. **Secrets and variables, Actions:** add a repository secret `ANTHROPIC_API_KEY` (your own key; one weekly run uses a few minutes of work). Skip this to get the issue-only report.
-2. **Actions, General, Workflow permissions:** choose "Read and write permissions" and tick "Allow GitHub Actions to create and approve pull requests".
-3. **Branches:** protect `main` (require a pull request) so nothing merges without you.
-4. In `.github/workflows/weekly-update.yml`, pin each `uses:` to a release tag you have checked, and compare `anthropics/claude-code-action`'s README with the inputs used here (it has not been run yet).
-
-## Reviewing the weekly pull request
-- Read the **Needs a human** list. For each skill behind upstream: read its licence, then `node scripts/room/vendor-skill.mjs` (see its header) and update its `SOURCE.md`.
-- Check the changelog entry reads well, then merge.
-
-## Releasing
-0. **Downloaders update from your tags.** `room maintain` follows the newest `vX.Y.Z` tag, so a release only reaches them once you tag it. Set `scripts/room/VERSION` to the new version.
-1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [x.y.z] - date` heading, and bump `version` in `package.json`.
-2. Merge, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`, and create a GitHub release from the tag using the changelog section as its notes.
+## Vendored skills
+A skill behind upstream is updated by hand, never automatically: read its licence, run `node scripts/room/vendor-skill.mjs` (see its header) and update its `SOURCE.md`.

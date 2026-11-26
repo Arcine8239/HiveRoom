@@ -1,0 +1,28 @@
+# Tags and publishes a release whenever scripts/room/VERSION names a version that has no tag yet.
+# This is how downloaded copies (room maintain) learn about a new release. Official repository only.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [scripts/room/VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Arcine8239/HiveRoom'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < scripts/room/VERSION)
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "bad version: $V"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then echo "v$V already exists"; exit 0; fi
+          awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > /tmp/notes.md
+          [ -s /tmp/notes.md ] || echo "See CHANGELOG.md." > /tmp/notes.md
+          gh release create "v$V" --target "$GITHUB_SHA" --title "HiveRoom $V" --notes-file /tmp/notes.md

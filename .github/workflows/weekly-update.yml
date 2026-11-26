@@ -1,39 +1,23 @@
 # Maintainer automation. Runs ONLY on the official repository, so forks, template copies and downloads never run it.
-#
-# Every week:
-#   1. `drift`  : runs the tests and `scripts/maintain/drift.mjs` (newer pinned tools, vendored skills behind upstream).
-#                 With no AI key set, it stops here and opens a "Weekly update" issue with the report. No key needed.
-#   2. `update` : only if the ANTHROPIC_API_KEY repository secret exists. A fresh AI session follows
-#                 .github/maintainer/weekly-update.md, makes the safe updates and the changelog entry, and a pull request is opened.
-#                 It never merges. You review and merge it.
-#
-# One-time setup is in MAINTAINING.md. Pin each `uses:` to a release you have checked.
+# Every week it runs the tests and the drift report and keeps ONE open issue titled "Updates available" up to date,
+# but only when something has drifted. The updates themselves are made by the maintainer session (see MAINTAINING.md), not here.
 name: weekly-update
 on:
   schedule:
     - cron: "23 20 * * 0"   # Sunday 20:23 UTC
   workflow_dispatch:
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   issues: write
 jobs:
   drift:
     if: github.repository == 'Arcine8239/HiveRoom'
     runs-on: ubuntu-latest
-    outputs:
-      has_key: ${{ steps.key.outputs.has_key }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Is an AI key configured?
-        id: key
-        env:
-          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else echo "has_key=false" >> "$GITHUB_OUTPUT"; fi
       - name: Tests and drift report
         run: |
           set +e
@@ -46,44 +30,11 @@ jobs:
             node scripts/maintain/drift.mjs
           } > /tmp/drift.md
           cat /tmp/drift.md
-      - uses: actions/upload-artifact@v4
-        with:
-          name: drift
-          path: /tmp/drift.md
-      - name: Open an issue when no AI key is set
-        if: steps.key.outputs.has_key != 'true'
+          if grep -qE '\*\*latest|upstream moved|^# fail [1-9]' /tmp/drift.md /tmp/tests.txt; then echo "drifted=true" >> "$GITHUB_ENV"; fi
+      - name: Keep one issue up to date
+        if: env.drifted == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --title "Weekly update $(date -u +%Y-%m-%d)" --body-file /tmp/drift.md
-
-  update:
-    needs: drift
-    if: needs.drift.outputs.has_key == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: drift
-          path: /tmp
-      - name: Let the AI session make the updates
-        uses: anthropics/claude-code-action@v1   # check its README for current inputs; pin to a release tag
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          prompt: |
-            Follow .github/maintainer/weekly-update.md exactly. The drift report is at /tmp/drift.md.
-            Edit files in the working tree only. Do not commit, push or open a pull request: a later step does that.
-            Write the pull request body to /tmp/pr-body.md.
-      - name: Open the pull request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: weekly-update
-          delete-branch: true
-          title: "Weekly update"
-          commit-message: "Weekly update"
-          body-path: /tmp/pr-body.md
-          labels: automated
+        run: |
+          N=$(gh issue list --state open --search '"Updates available" in:title' --json number -q '.[0].number')
+          if [ -n "$N" ]; then gh issue edit "$N" --body-file /tmp/drift.md; else gh issue create --title "Updates available" --body-file /tmp/drift.md; fi

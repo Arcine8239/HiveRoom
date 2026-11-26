@@ -118,10 +118,11 @@ test("the script's install steps run with a scrubbed environment: the session's 
 test("the install lines keep their pinned versions and still run (the scrub changes the environment, not the command)", async (t) => {
   const r = await setup(t);
   spawnSync("bash", [r.hook], { cwd: r.repo, env: r.env, encoding: "utf8", timeout: 60_000 });
+  const pins = { ruflo: /^RUFLO_VERSION="([^"]+)"/m.exec(await readFile(HOOK, "utf8"))[1], graphify: /^GRAPHIFY_VERSION="([^"]+)"/m.exec(await readFile(HOOK, "utf8"))[1] };
   const npm = await r.log("npm");
-  assert.match(npm, /^ARGS install -g ruflo@3\.56\.7$/m);
+  assert.ok(npm.split("\n").includes(`ARGS install -g ruflo@${pins.ruflo}`), "ruflo pin");
   assert.doesNotMatch(npm, /beads/, "bd is no longer installed");
-  assert.match(await r.log("python3"), /^ARGS -m pip install --user graphifyy==0\.9\.92$/m);
+  assert.ok((await r.log("python3")).split("\n").includes(`ARGS -m pip install --user graphifyy==${pins.graphify}`), "graphify pin");
 });
 
 test("every third-party command the script starts (installs and version checks) goes through the scrub (a check on the file itself)", async () => {

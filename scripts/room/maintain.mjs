@@ -233,6 +233,7 @@ export async function apply({ root, room = true, tools = true, dry = false, log 
       let t = text;
       for (const [k, , to] of pinBumps) t = t.replace(new RegExp(`^${k}="[^"]+"`, "m"), `${k}="${to}"`);
       writeFileSync(path, t);
+      for (const [k, from, to] of pinBumps) bumpEverywhere(root, k === "RUFLO_VERSION" ? "ruflo@" : "graphifyy==", from, to);
       changes.push(pinBumps.map(([k, f, to]) => `${k} ${f} -> ${to}`).join(", "));
     }
     const t = runTests(root, cfg);
@@ -250,6 +251,16 @@ export async function apply({ root, room = true, tools = true, dry = false, log 
     return { branch, plan, pinBumps };
   } finally {
     if (tmp) rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// The version is written in more places than setup.sh (MCP config, hook messages, docs). Change every copy.
+export function bumpEverywhere(root, prefix, from, to) {
+  for (const f of [...managedFiles(root), ".mcp.json", "skills/room-setup/templates/mcp.snippet.json"]) {
+    const p = join(root, f);
+    if (!existsSync(p) || /\.test\.mjs$/.test(f) || /\.(png|csv)$/.test(f)) continue;
+    const t = readFileSync(p, "utf8");
+    if (t.includes(`${prefix}${from}`)) writeFileSync(p, t.split(`${prefix}${from}`).join(`${prefix}${to}`));
   }
 }
 

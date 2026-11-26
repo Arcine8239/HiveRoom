@@ -24,7 +24,7 @@
 // This only ever runs `graphify query`: read-only and offline, nothing is built here. As a second guard the real Graphify is started
 // without any AI-provider key in its environment and with GRAPHIFY_BACKEND=none (`graphifyEnv`), so no subcommand could send code to a
 // model. (GRAPHIFY_BACKEND=none is Graphify's own switch that turns every model backend off; without it Graphify would fall back to the
-// local model CLI it finds, which needs no key. graphifyy 0.9.92, llm.py `_graphify_backend_setting`.) The setup script sets the same variable
+// local model CLI it finds, which needs no key. graphifyy 0.9.120, llm.py `_graphify_backend_setting`.) The setup script sets the same variable
 // for the session. setup.sh strips the same keys with `env -u` and sets the same variable; keep the rule below and the one there in step.
 // Plain Node 22, no dependencies. `run(argv, deps)` takes everything it touches as `deps`, for the tests.
 import { execFile } from "node:child_process";

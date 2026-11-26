@@ -13,7 +13,7 @@ const STALE_TEXT = `room: the map is out of date: code changed since it was buil
 const stale = (paths) => `room: the map is out of date: code changed since it was built (${paths})${TAIL}`;
 const FRESH = { commit: "abc123", builtAt: new Date(NOW.getTime() - 2 * HOUR).toISOString() };
 
-// What Graphify 0.9.92 prints : labels repeat, the path is in src=.
+// What Graphify 0.9.120 prints : labels repeat, the path is in src=.
 const ANSWER = [
   "Graph: graphify-out/graph.json (18844 nodes) | Traversal: BFS depth=2 | Start (given): ['auth.ts'] | 4 nodes found",
   "",
