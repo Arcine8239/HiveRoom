@@ -4,6 +4,12 @@ All notable changes to HiveRoom are listed here, newest first. The format follow
 
 ## [Unreleased]
 
+### Added
+- Self-maintenance for downloaded copies: `room maintain check | apply | status | watch`, a daily `room-self-maintain` workflow that opens a pull request, and the `self-maintain` skill for model names and CLI flags. Updates run on their own branch, keep your edits, and roll back if your tests fail.
+
+### Changed
+- Clone URLs now use the repository's new name, `HiveRoom`.
+
 ## [0.1.0] - 2026-11-26
 
 ### Added

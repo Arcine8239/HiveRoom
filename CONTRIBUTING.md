@@ -5,7 +5,7 @@ Thanks for helping. HiveRoom is plain Node 22 with no dependencies, so please ke
 ## Set up
 
 ```bash
-git clone https://github.com/Arcine8239/hiveroom.git
+git clone https://github.com/Arcine8239/HiveRoom.git
 cd hiveroom
 cp room.config.example.json room.config.json     # fill the placeholders with plain values
 node --test 'scripts/**/*.test.mjs'

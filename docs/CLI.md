@@ -48,6 +48,12 @@ Writes a `messages` record, body `task | from -> to | kind | status | files | bl
 ## Launching and viewing
 `room spawn <seat> --task t17 --slug x [--create-branch] [--launcher claude|codex|gemini|aider|opencode|manual] [--brief-file f] [--user-words-file f]` builds the seat prompt (seat file + rules + brief), starts it with the launcher in `launchers.json`, registers the session. `manual` prints the prompt to paste into any chat.
 `room seat activate|prompt|check|session|link-skills <seat>`, `room ship merge|rollback|sync-work` (deploy lock required), `room view [--port 4747] [--open]` (Room View + message board).
+`room maintain` keeps your copy current (`scripts/room/maintain.mjs`). It writes files only, never the board.
+- `check [--no-network]`: report newer HiveRoom release, Ruflo/Graphify pins, vendored skills behind upstream; writes `.room/maintain/report-<date>.md`.
+- `apply [--room] [--tools] [--dry]`: new branch `room/maintain-<date>`; copies a newer release over files you have not edited (edited ones go to `.room/maintain/incoming/`), bumps the pins; runs `node --test` and `repoChecks`; rolls back on failure. Needs a clean git tree. Never pushes.
+- `status`: print the latest report. `watch --every 24h [--once]`: loop. `init`: record the baseline (done on first run).
+- Config: `maintain.upstream` (default the official repo), `maintain.auto` (`report` or `apply`).
+
 `room sweep` re-pings stale handoffs/blockers/questions and flags stalled sessions (`watchdog.mjs`).
 
 ## Tiers

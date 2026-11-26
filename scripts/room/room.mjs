@@ -14,7 +14,7 @@ import { appendLedger, checkBash, checkRead, filesNamed } from "./lib/readguard.
 import { BoardError, Store } from "./lib/store.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const USAGE = "usage: room <board|msg|task|session|agent|event|read|guard|check|spawn|seat|ship|view|sweep|hook|cost> ... (see docs/CLI.md)";
+const USAGE = "usage: room <board|msg|task|session|agent|event|read|guard|check|spawn|seat|ship|view|sweep|maintain|hook|cost> ... (see docs/CLI.md)";
 
 class Usage extends Error {}
 
@@ -323,6 +323,7 @@ export async function main(argv, env = process.env, io = {}) {
         return await spawnSeat([sub, ...rest], ctx, { out, err });
       }
       case "sweep": return passthrough("watchdog.mjs", [sub, ...rest].filter(Boolean), ctx, io);
+      case "maintain": return passthrough("maintain.mjs", [sub, ...rest].filter(Boolean), ctx, io);
       case "seat": return passthrough("seat.mjs", [sub, ...rest].filter(Boolean), ctx, io);
       case "ship": return passthrough("ship.mjs", [sub, ...rest].filter(Boolean), ctx, io);
       case "cost": {

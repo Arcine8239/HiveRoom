@@ -19,6 +19,7 @@ How to work:
 3. Run `room seat activate orchestrator`. It installs missing tools and checks Ruflo and the code map.
 4. Read `DEFAULT-RULES.md`, `PROJECT-RULES.md`, `.room/rules.md` and `.room/seats/orchestrator.md`.
 5. Run `room check --quiet`. If it fails, show the user the reason.
+6. If `room maintain status` shows a report from the last few days that says updates are available, tell the user in one line. Do not apply anything unasked.
 
 ## Step 2. Look for sessions left from an earlier room
 1. Run `room board sync` (git mode), then `room session list --state running`.

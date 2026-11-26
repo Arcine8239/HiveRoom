@@ -1,0 +1,41 @@
+# Self-maintenance for YOUR project (this file is for people who downloaded HiveRoom into their own repo).
+# Every day it runs `room maintain apply` on a new branch and opens a pull request if there is something to update.
+# It never merges and never pushes to your default branch. Your tests must pass or nothing is proposed.
+# It does not run on the official HiveRoom repo (that one has its own weekly-update workflow) or in a repo with no room.config.json.
+# Turn it off by deleting this file. One setting is needed: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: room-self-maintain
+on:
+  schedule:
+    - cron: "41 3 * * *"   # daily, 03:41 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  maintain:
+    if: github.repository != 'Arcine8239/HiveRoom' && hashFiles('room.config.json') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check and update
+        id: m
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          node scripts/room/room.mjs maintain check | tee /tmp/report.md
+          BASE=$(git rev-parse --abbrev-ref HEAD)
+          git config user.name "HiveRoom maintain"
+          git config user.email "maintain@users.noreply.github.com"
+          if node scripts/room/room.mjs maintain apply; then
+            BR="room/maintain-$(date -u +%Y-%m-%d)"
+            if [ "$(git rev-parse --abbrev-ref HEAD)" = "$BR" ]; then
+              git push -u origin "$BR"
+              gh pr create --base "$BASE" --head "$BR" --title "room: self-maintenance $(date -u +%Y-%m-%d)" --body-file /tmp/report.md || true
+            fi
+          fi

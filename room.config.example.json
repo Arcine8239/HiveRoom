@@ -133,5 +133,9 @@
     "integrator": {
       "lead": "standard"
     }
+  },
+  "maintain": {
+    "upstream": "https://github.com/Arcine8239/HiveRoom.git",
+    "auto": "report"
   }
 }

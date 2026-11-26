@@ -9,7 +9,7 @@ Every Sunday (20:23 UTC) `.github/workflows/weekly-update.yml` runs on GitHub, w
 2. **No AI key set:** it opens a "Weekly update" issue with that report.
 3. **AI key set:** a fresh AI session follows `.github/maintainer/weekly-update.md`, makes the safe updates (pinned versions that still pass the tests, model names and flags confirmed from official documentation, README commands that no longer work) and adds an entry to `CHANGELOG.md`. A pull request is opened. It never merges and never re-vendors a skill: skills that are behind are listed under **Needs a human**.
 
-The job runs only when the repository is `Arcine8239/hiveroom`, so forks, template copies and downloads do not run it. Run it by hand from the Actions tab (**weekly-update**, **Run workflow**).
+The job runs only when the repository is `Arcine8239/HiveRoom`, so forks, template copies and downloads do not run it. Run it by hand from the Actions tab (**weekly-update**, **Run workflow**).
 
 ## One-time setup (in the repository's Settings)
 1. **Secrets and variables, Actions:** add a repository secret `ANTHROPIC_API_KEY` (your own key; one weekly run uses a few minutes of work). Skip this to get the issue-only report.
@@ -22,5 +22,6 @@ The job runs only when the repository is `Arcine8239/hiveroom`, so forks, templa
 - Check the changelog entry reads well, then merge.
 
 ## Releasing
+0. **Downloaders update from your tags.** `room maintain` follows the newest `vX.Y.Z` tag, so a release only reaches them once you tag it. Set `scripts/room/VERSION` to the new version.
 1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [x.y.z] - date` heading, and bump `version` in `package.json`.
 2. Merge, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`, and create a GitHub release from the tag using the changelog section as its notes.

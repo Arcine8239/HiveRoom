@@ -19,7 +19,7 @@ permissions:
   issues: write
 jobs:
   drift:
-    if: github.repository == 'Arcine8239/hiveroom'
+    if: github.repository == 'Arcine8239/HiveRoom'
     runs-on: ubuntu-latest
     outputs:
       has_key: ${{ steps.key.outputs.has_key }}

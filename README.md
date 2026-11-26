@@ -9,7 +9,7 @@ Works with Claude Code, Codex, Gemini CLI, Aider, OpenCode, or any chat you can 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests: 379 passing](https://img.shields.io/badge/tests-379%20passing-brightgreen)
+![Tests: 379 passing](https://img.shields.io/badge/tests-385%20passing-brightgreen)
 
 <img src="docs/images/room-view.png" alt="The HiveRoom Room View: a pixel-art office where every agent sits at its team's desk, with a live message board underneath" width="860">
 
@@ -84,7 +84,7 @@ You add HiveRoom to **your own project**. Your project needs to be a git repo.
 ### 1. Get HiveRoom
 
 ```bash
-git clone https://github.com/Arcine8239/hiveroom.git
+git clone https://github.com/Arcine8239/HiveRoom.git
 ```
 
 (Or click **Use this template** on GitHub to start a repo from it.)
@@ -252,9 +252,26 @@ Type these as slash commands in Claude Code. In other tools, open `skills/<name>
 | `room-status`, `room-handoff` | `review`, `security-review` |
 | `side-brainstorm`, `side-task` (quick side jobs off your project) | `verify`, `debug`, `tdd` |
 | `overnight-build` (it decides alone and reports in the morning) | `fast-lane`, `deploy-checklist` |
-| `tool-setup` (teach the room a new tool) | |
+| `tool-setup` (teach the room a new tool) | `self-maintain` (keep the room current) |
 
 It also bundles design and engineering skills such as `impeccable`, `ui-ux-pro-max`, `systematic-debugging`, `test-driven-development`, `writing-plans`, and security skills from Trail of Bits and Cloudflare.
+
+## Staying up to date (self-maintenance)
+
+Your copy keeps itself current. It does this without the room: no board messages, nothing wakes a session.
+
+| What | How |
+|---|---|
+| **See what is old** | `room maintain check` compares your HiveRoom version, the Ruflo and Graphify pins and the vendored skills with the latest, and writes `.room/maintain/report-<date>.md`. |
+| **Update safely** | `room maintain apply` works on its own branch `room/maintain-<date>`, runs your tests, and **rolls back if they fail**. It never pushes and never touches your main branch. `--dry` previews. |
+| **Your edits are safe** | A HiveRoom file you changed is never overwritten. The new version is saved in `.room/maintain/incoming/` for you to merge. |
+| **Every day, automatically** | `.github/workflows/room-self-maintain.yml` opens a pull request when there is something to update. It never merges. Needs *Settings, Actions, General, Allow GitHub Actions to create and approve pull requests*. |
+| **Locally, continuously** | `room maintain watch --every 24h` (set `"maintain": {"auto": "apply"}` in `room.config.json` to also apply on its own branch). |
+| **Model names and CLI flags** | Ask your AI to run the **`self-maintain`** skill. It checks each vendor's official docs and fixes the names in your config on the same kind of branch. |
+
+Releases come from [Releases](https://github.com/Arcine8239/HiveRoom/releases) on this repo. To follow a fork instead, set `maintain.upstream` in `room.config.json`.
+
+---
 
 ## Adding your own tools
 
@@ -274,6 +291,7 @@ room check                         # the rules, as a check
 room spawn <seat>                  # start a seat
 room view --open                   # Room View
 room sweep                         # re-ping stale handoffs and stalled sessions
+room maintain check | apply        # keep your copy of HiveRoom up to date
 ```
 
 Full reference: [`docs/CLI.md`](docs/CLI.md). Design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -284,7 +302,7 @@ Full reference: [`docs/CLI.md`](docs/CLI.md). Design: [`docs/ARCHITECTURE.md`](d
 
 | | Status |
 |---|---|
-| Board, `room` CLI, checks, pre-push guard, Room View | Tested: 379 tests pass, including two clones racing for one lock and Room View in a real browser |
+| Board, `room` CLI, checks, pre-push guard, Room View | Tested: 385 tests pass, including two clones racing for one lock and Room View in a real browser |
 | Claude Code hooks | Tested |
 | Starting seats automatically in **Codex, Gemini CLI, Aider, OpenCode** | **Not tested.** Their entries in `launchers.json` are templates: check the flags against your installed version. `manual` always works |
 | Aider | Cannot be nudged once running, so it reads its inbox by itself |

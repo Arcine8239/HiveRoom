@@ -4,3 +4,5 @@ graphify-out/
 .room/run/
 .room/local/
 .env
+.room/maintain/report-*.md
+.room/maintain/incoming/
