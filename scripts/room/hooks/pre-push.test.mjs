@@ -146,7 +146,7 @@ test("a room/* push is refused when `room check` fails (a running task with no R
   const { clone, origin } = await makeClone(t);
   const roomDir = join(clone, "scripts/room");
   await mkdir(join(roomDir, "lib"), { recursive: true });
-  for (const f of ["room.mjs", "launchers.json", "lib/board.mjs", "lib/events.mjs", "lib/store.mjs", "lib/check.mjs", "lib/readguard.mjs", "lib/launch.mjs", "lib/args.mjs", "spawn.mjs"]) {
+  for (const f of ["room.mjs", "launchers.json", "lib/board.mjs", "lib/events.mjs", "lib/store.mjs", "lib/check.mjs", "lib/readguard.mjs", "lib/launch.mjs", "lib/args.mjs", "lib/gate.mjs", "lib/ruflo.mjs", "spawn.mjs"]) {
     await copyFile(fileURLToPath(new URL(`../${f}`, import.meta.url)), join(roomDir, f));
   }
   await mkdir(join(clone, ".room/board/tasks"), { recursive: true });

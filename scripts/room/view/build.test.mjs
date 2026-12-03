@@ -169,7 +169,8 @@ test("injectLayout replaces only the layout block, and escapes it for a script t
   assert.throws(() => injectLayout("<p>no block</p>", layout), /room-layout/);
 });
 
-test("the committed page carries the layout of the committed seats and the neutral example config (run the build after changing a seat)", async () => {
+// In a project that installed HiveRoom the page is rebuilt with the project's own config, so this holds only in the official repo.
+test("the committed page carries the layout of the committed seats and the neutral example config (run the build after changing a seat)", { skip: process.env.HIVEROOM_IN_PROJECT === "1" }, async () => {
   const lines = [];
   const code = await run(["--check"], { root: ROOT, loadConfig: exampleConfig, out: (t) => lines.push(t), err: (t) => lines.push(t) });
   assert.equal(code, 0, lines.join("\n"));

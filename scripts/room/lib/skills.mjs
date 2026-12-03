@@ -115,6 +115,23 @@ export function readTranscript(text) {
       }
     }
 
+    // `room skill load <name>` and the `room ruflo` wrapper are the cross-platform way to do the same things; they count here too.
+    if (line.includes('"name":"Bash"') && (line.includes("skill load") || line.includes("ruflo "))) {
+      const o = parse(line);
+      if (o?.type === "assistant" && o.isSidechain !== true) {
+        for (const b of blocks(o, "tool_use")) {
+          if (b.name !== "Bash") continue;
+          const cmd = String(b.input?.command ?? "");
+          for (const m of cmd.matchAll(/\broom(?:\.mjs)?\s+skill\s+load\s+([a-z0-9][a-z0-9-]*)/g)) out.used.add(m[1]);
+          for (const [re, tool] of [[/\broom(?:\.mjs)?\s+ruflo\s+init\b/, "swarm_init"], [/\broom(?:\.mjs)?\s+ruflo\s+task\b/, "task_create"], [/\broom(?:\.mjs)?\s+ruflo\s+agent\b/, "agent_spawn"]]) {
+            if (!re.test(cmd)) continue;
+            out.tools.set(RUFLO_PREFIX + tool, (out.tools.get(RUFLO_PREFIX + tool) ?? 0) + 1);
+            out.rufloCalls++;
+          }
+        }
+      }
+    }
+
     if (line.includes("map-read.mjs") && line.includes('"name":"Bash"')) {
       const o = parse(line);
       if (o?.type === "assistant" && o.isSidechain !== true) {

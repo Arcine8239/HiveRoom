@@ -4,14 +4,17 @@
   "narrow": false,
   "alwaysOn": false,
   "skills": [
-    "claude-council",
+    "caveman",
+    "brainstorm-team",
     "anti-sycophancy",
-    "caveman"
+    "claude-council",
+    "brainstorming"
   ],
   "required": [
     "caveman",
-    "claude-council",
-    "anti-sycophancy"
+    "brainstorm-team",
+    "anti-sycophancy",
+    "brainstorming"
   ],
   "clis": [],
   "outcomeBranch": "{{workBranch}}",
@@ -19,28 +22,64 @@
   "agents": [
     {
       "id": "bs",
-      "name": "Council chair",
+      "name": "Brainstorm lead",
       "model": "{{models.brainstorm.lead}}"
     },
     {
       "id": "bs1",
-      "name": "The Architect",
+      "name": "The Architect (how it fits the system)",
       "model": "{{models.brainstorm.members}}"
     },
     {
       "id": "bs2",
-      "name": "The Skeptic",
+      "name": "The Skeptic (what breaks, what it costs later)",
       "model": "{{models.brainstorm.members}}"
     },
     {
       "id": "bs3",
-      "name": "The Pragmatist",
+      "name": "The Pragmatist (smallest thing that works)",
       "model": "{{models.brainstorm.members}}"
     },
     {
       "id": "bs4",
-      "name": "The Researcher",
+      "name": "The User's Advocate (what the person using it feels)",
+      "model": "{{models.brainstorm.members}}"
+    },
+    {
+      "id": "bs5",
+      "name": "The Risk and Security lens",
+      "model": "{{models.brainstorm.members}}"
+    },
+    {
+      "id": "bs6",
+      "name": "The Maintainer (how hard it is to change)",
       "model": "{{models.brainstorm.members}}"
     }
-  ]
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "gate": {
+    "team": 4,
+    "report": {
+      "dir": "docs/room/notes/council/",
+      "heads": {
+        "ideas": [
+          "Question",
+          "Lenses",
+          "Options",
+          "Disagreements",
+          "Recommendation",
+          "Risks"
+        ],
+        "critique": [
+          "Verdict",
+          "Lenses",
+          "Findings",
+          "What holds up"
+        ]
+      }
+    }
+  }
 }

@@ -8,7 +8,7 @@ const MSG = { task: "t17", from: "be1", to: "test", kind: "handoff", status: "re
 test("the constants are the spec's lists", () => {
   assert.deepEqual(COLLECTIONS, ["tasks", "messages", "sessions", "agents", "events", "findings", "costs", "locks"]);
   assert.deepEqual(MODELS, ["deep", "standard", "light", "human"]);
-  assert.deepEqual(KINDS, ["handoff", "question", "reply", "report", "blocker", "wrap-up"]);
+  assert.deepEqual(KINDS, ["handoff", "question", "reply", "report", "blocker", "wrap-up", "request", "decision", "nudge"]);
 });
 
 test("formatMessage writes the fixed seven-field line", () => {
@@ -97,8 +97,8 @@ test("validateDoc: each missing field is reported, but false, 0 and empty lists 
 
 test("validateDoc: the choice fields name their allowed values", () => {
   assert.deepEqual(validateDoc("tasks", { ...GOOD.tasks, lane: "slow" }), ["lane must be one of full, fast"]);
-  assert.deepEqual(validateDoc("messages", { ...GOOD.messages, kind: "gossip" }), ["kind must be one of handoff, question, reply, report, blocker, wrap-up"]);
-  assert.deepEqual(validateDoc("events", { ...GOOD.events, kind: "tick" }), ["kind must be one of map_read, file_read, message, state, deploy"]);
+  assert.deepEqual(validateDoc("messages", { ...GOOD.messages, kind: "gossip" }), ["kind must be one of handoff, question, reply, report, blocker, wrap-up, request, decision, nudge"]);
+  assert.deepEqual(validateDoc("events", { ...GOOD.events, kind: "tick" }), ["kind must be one of map_read, file_read, message, state, deploy, skill, ruflo"]);
   assert.deepEqual(validateDoc("findings", { ...GOOD.findings, source: "guess" }), ["source must be one of verification, lab"]);
 });
 
@@ -114,7 +114,7 @@ test("validateDoc: an unknown collection and a non-object document are one probl
 });
 
 test("SCHEMAS.tasks lists the two fields the orchestrator adds as optional, and a task with them is valid (final review M1)", () => {
-  assert.deepEqual(SCHEMAS.tasks.optional, ["request", "userWords", "rufloTask"]);
+  assert.deepEqual(SCHEMAS.tasks.optional, ["request", "userWords", "rufloTask", "playbook"]);
   assert.deepEqual(validateDoc("tasks", { ...GOOD.tasks, request: "Ask: fix the typo", userWords: "fix teh typo" }), []);
   for (const [name, schema] of Object.entries(SCHEMAS)) {
     for (const f of schema.optional ?? []) assert.ok(!schema.required.includes(f), `${name}.${f} is both required and optional`);
@@ -122,7 +122,7 @@ test("SCHEMAS.tasks lists the two fields the orchestrator adds as optional, and 
 });
 
 test("an agents row may name its lead (`parent`) and its role (`name`), and is valid with or without them", () => {
-  assert.deepEqual(SCHEMAS.agents.optional, ["parent", "name"]);
+  assert.deepEqual(SCHEMAS.agents.optional, ["parent", "name", "task"]);
   const row = { id: "sub-1", seat: "prod-backend", model: "standard", session: "backend-1", state: "working", activity: "Writing the migration." };
   assert.deepEqual(validateDoc("agents", row), []);
   assert.deepEqual(validateDoc("agents", { ...row, parent: "be1", name: "Migration writer", state: "done" }), []);

@@ -2,7 +2,8 @@
 // changed state, deployed); the chief of staff and the Room View pick those lines out of session output. `file_read` records a direct read of a file that `room read` named.
 // Plain Node 22, no dependencies.
 
-export const EVENT_KINDS = ["map_read", "file_read", "message", "state", "deploy"];
+// `skill` = a skill was loaded (detail: its name); `ruflo` = what Ruflo holds in the sender's checkout (detail: JSON counts). The gate and the audit read both.
+export const EVENT_KINDS = ["map_read", "file_read", "message", "state", "deploy", "skill", "ruflo"];
 
 const PREFIX = "ROOM_EVENT ";
 

@@ -4,10 +4,15 @@
   "narrow": false,
   "alwaysOn": false,
   "skills": [
-    "caveman"
+    "caveman",
+    "research-dig",
+    "anti-sycophancy",
+    "web-research",
+    "source-driven-development"
   ],
   "required": [
-    "caveman"
+    "caveman",
+    "research-dig"
   ],
   "clis": [],
   "outcomeBranch": "{{workBranch}}",
@@ -15,8 +20,28 @@
   "agents": [
     {
       "id": "rs",
-      "name": "Researcher",
+      "name": "Research lead",
       "model": "{{models.researcher.lead}}"
+    },
+    {
+      "id": "rs1",
+      "name": "Scout: official and primary sources",
+      "model": "{{models.researcher.scouts}}"
+    },
+    {
+      "id": "rs2",
+      "name": "Scout: data, numbers and trends",
+      "model": "{{models.researcher.scouts}}"
+    },
+    {
+      "id": "rs3",
+      "name": "Scout: critics, failures and the opposite view",
+      "model": "{{models.researcher.scouts}}"
+    },
+    {
+      "id": "rs4",
+      "name": "Scout: what the asker did not ask",
+      "model": "{{models.researcher.scouts}}"
     },
     {
       "id": "rs-trim",
@@ -24,5 +49,26 @@
       "model": "{{models.researcher.trimmer}}",
       "narrow": true
     }
-  ]
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "gate": {
+    "team": 3,
+    "report": {
+      "dir": "docs/room/notes/research/",
+      "heads": [
+        "Question",
+        "Answer",
+        "Findings",
+        "Trend",
+        "What was not asked",
+        "Contradictions",
+        "Not found",
+        "Sources"
+      ],
+      "minLinks": 8
+    }
+  }
 }

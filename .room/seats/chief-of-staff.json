@@ -18,5 +18,9 @@
       "name": "Chief of staff",
       "model": "{{models.chief-of-staff.lead}}"
     }
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
   ]
 }

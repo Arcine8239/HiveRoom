@@ -32,7 +32,7 @@ async function go(argv, over = {}) {
   const err = [];
   const asked = [];
   const deps = {
-    graphify: async (args) => (asked.push(args), { stdout: over.stdout ?? ANSWER }),
+    graphify: over.graphify ?? (async (args) => (asked.push(args), { stdout: over.stdout ?? ANSWER })),
     readMeta: async () => ("meta" in over ? over.meta : FRESH),
     graphExists: async () => over.graph ?? true,
     isBuilding: async () => over.building ?? false,
@@ -52,7 +52,7 @@ async function go(argv, over = {}) {
 test("no --agent: usage on stderr, exit 2, Graphify never asked", async () => {
   const r = await go(["packages/world/src/auth.ts"]);
   assert.equal(r.code, 2);
-  assert.deepEqual(r.err, ["usage: map-read --agent <id> <scope>"]);
+  assert.deepEqual(r.err, ["usage: map-read --agent <id> [--mode impact|explain|path] [--depth N] <scope>"]);
   assert.deepEqual(r.asked, []);
   assert.deepEqual(r.out, []);
 });
@@ -61,7 +61,7 @@ test("--agent without a scope, an --agent with no id, or a scope that looks like
   for (const argv of [["--agent", "fe1"], ["--agent"], [], ["--agent", "fe1", "--graph", "other.json"], ["--agent", "fe1", "a.ts", "--seed"]]) {
     const r = await go(argv);
     assert.equal(r.code, 2, JSON.stringify(argv));
-    assert.deepEqual(r.err, ["usage: map-read --agent <id> <scope>"], JSON.stringify(argv));
+    assert.deepEqual(r.err, ["usage: map-read --agent <id> [--mode impact|explain|path] [--depth N] <scope>"], JSON.stringify(argv));
     assert.deepEqual(r.asked, []);
   }
 });
@@ -374,4 +374,40 @@ test("the setup script sets GRAPHIFY_BACKEND=none and strips AI keys, so no Grap
   const setup = await readFile(fileURLToPath(new URL("./setup.sh", import.meta.url)), "utf8");
   assert.match(setup, /GRAPHIFY_BACKEND=none/);
   assert.match(setup, /--code-only/);
+});
+
+// ---- the dependency views (`room read --impact | --explain | --path`)
+
+test("--mode impact asks Graphify what depends on the name, lists the files to open, and marks the event as an impact read", async () => {
+  const calls = [];
+  const r = await go(["--agent", "be1", "--mode", "impact", "--depth", "3", "store.mjs"], {
+    graphify: async (args) => (calls.push(args), { stdout: "Affected nodes for store.mjs\nDepth: 3\n- room.mjs [imports_from] scripts/room/room.mjs:L16\n- serve.mjs [imports_from] scripts/room/view/serve.mjs:L12\n" }),
+  });
+  assert.equal(r.code, 0);
+  assert.deepEqual(calls[0].slice(0, 4), ["affected", "store.mjs", "--depth", "3"]);
+  assert.ok(r.out.some((l) => l.includes("Files to open:") && l.includes("scripts/room/room.mjs")));
+  assert.ok(r.out.some((l) => l.startsWith("ROOM_EVENT ") && l.includes('"mode":"impact"')));
+});
+
+test("an ambiguous name shows the candidates and reads nothing; a name the map does not know is an error", async () => {
+  const many = Object.assign(new Error("ambiguous"), { exit: 3, stdout: "Ambiguous: 'parse' matches 2 nodes\n  a.mjs\n  b.mjs" });
+  const a = await go(["--agent", "be1", "--mode", "explain", "parse"], { graphify: async () => { throw many; } });
+  assert.equal(a.code, 1);
+  assert.ok(a.out.some((l) => l.includes("a.mjs")));
+  assert.ok(a.err.some((l) => /several files/.test(l)));
+  assert.ok(!a.out.some((l) => l.startsWith("ROOM_EVENT ")));
+  const none = Object.assign(new Error("none"), { exit: 4, stdout: "" });
+  const b = await go(["--agent", "be1", "--mode", "impact", "nosuch"], { graphify: async () => { throw none; } });
+  assert.equal(b.code, 1);
+  assert.ok(b.err.some((l) => /no node for nosuch/.test(l)));
+  assert.equal((await go(["--agent", "be1", "--mode", "path", "onlyone"], {})).code, 2);
+});
+
+test("a plain question is asked without a seed; a path still leads the traversal", async () => {
+  const calls = [];
+  const graphify = async (args) => (calls.push(args), { stdout: "NODE Store [src=lib/store.mjs loc=L28 community=1]\n" });
+  await go(["--agent", "be1", "how", "does", "the", "store", "lock"], { graphify });
+  await go(["--agent", "be1", "lib/store.mjs"], { graphify });
+  assert.ok(!calls[0].includes("--seed"));
+  assert.deepEqual(calls[1].slice(0, 4), ["query", "lib/store.mjs", "--seed", "lib/store.mjs"]);
 });

@@ -61,14 +61,14 @@ test("a skill the harness refused does not count, by flag or by its words", () =
 test("only real tool calls count: the words in a tool result or a note do not", () => {
   const fake = JSON.stringify(toolUseLine("Skill", { skill: "caveman" }));
   const t = readTranscript(
-    jsonl(userLine(seatOpening("prod-ai")), call("Bash", { command: "cat transcript.jsonl" }, fake), assistantText(`I will call {"type":"tool_use","name":"Skill","input":{"skill":"caveman"}}`)),
+    jsonl(userLine(seatOpening("prod-info")), call("Bash", { command: "cat transcript.jsonl" }, fake), assistantText(`I will call {"type":"tool_use","name":"Skill","input":{"skill":"caveman"}}`)),
   );
   assert.deepEqual([...t.used], []);
 });
 
 test("a sub-agent's lines inside the transcript are not the session's", () => {
   const side = skill("caveman").map((l) => ({ ...l, isSidechain: true }));
-  assert.deepEqual([...readTranscript(jsonl(userLine(seatOpening("prod-ai")), side)).used], []);
+  assert.deepEqual([...readTranscript(jsonl(userLine(seatOpening("prod-info")), side)).used], []);
 });
 
 test("Ruflo calls and map reads are counted by name", () => {

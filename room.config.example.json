@@ -67,8 +67,8 @@
     "prod-backend": [
       "<backend and data path>"
     ],
-    "prod-ai": [
-      "<AI layer path>"
+    "prod-info": [
+      "<information layer path: AI features, search, data pipelines, analytics>"
     ]
   },
   "localStack": {
@@ -92,14 +92,12 @@
       "lead": "standard"
     },
     "brainstorm": {
-      "lead": "standard",
+      "lead": "deep",
       "members": "standard"
-    },
-    "plan-critic": {
-      "lead": "deep"
     },
     "researcher": {
       "lead": "standard",
+      "scouts": "standard",
       "trimmer": "light"
     },
     "efficiency": {
@@ -120,7 +118,7 @@
       "builders": "standard",
       "scout": "light"
     },
-    "prod-ai": {
+    "prod-info": {
       "lead": "standard",
       "builders": "standard"
     },

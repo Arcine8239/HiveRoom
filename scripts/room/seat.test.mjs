@@ -131,20 +131,19 @@ async function editJson(root, seat, change) {
 
 // ---- the seat list
 
-test("the room has the fourteen seats", () => {
+test("the room has the thirteen seats", () => {
   assert.deepEqual(SEATS, [
     "orchestrator",
     "planner",
     "chief-of-staff",
     "archivist",
     "brainstorm",
-    "plan-critic",
     "researcher",
     "efficiency",
     "prod-manager",
     "prod-frontend",
     "prod-backend",
-    "prod-ai",
+    "prod-info",
     "verification",
     "integrator",
   ]);
@@ -459,7 +458,7 @@ test("renderPrompt names the seat's tier and its agents, with their ids and tier
 test("renderPrompt tells a team session to ask the chief of staff to close it, and not the planner or the standing prod manager", async () => {
   await withRoot(async (root) => {
     const team = await renderPrompt("prod-backend", { task: "t3" }, { root, config: testConfig() });
-    assert.match(team, /^Last act: .*room msg send --to chief-of-staff .*close me <your session id>/m);
+    assert.match(team, /^Last act: .*room msg send --task \S+ --from \S+ --to chief-of-staff .*close me <your session id>/m);
     const planner = await renderPrompt("planner", { task: "t1" }, { root, config: testConfig() });
     assert.doesNotMatch(planner, /^Last act:/m);
     const manager = await renderPrompt("prod-manager", {}, { root, config: testConfig() });
@@ -770,7 +769,7 @@ test("seat check prints '14 seats ok' when nothing is wrong", async () => {
   await withRoot(async (root) => {
     const { code, out } = await cli(["check"], root);
     assert.equal(code, 0);
-    assert.equal(out, "14 seats ok");
+    assert.equal(out, "13 seats ok");
   });
 });
 
@@ -1031,7 +1030,7 @@ test("room.config.example.json is all placeholders or neutral values, names tier
 
 test("this repo's three prod teams start on their task branch, never on the deploy branch", async () => {
   const config = await realConfig();
-  for (const seat of ["prod-frontend", "prod-backend", "prod-ai"]) {
+  for (const seat of ["prod-frontend", "prod-backend", "prod-info"]) {
     const doc = JSON.parse(await readFile(join(ROOT, `.room/seats/${seat}.json`), "utf8"));
     assert.equal(doc.sourceRevision, "room/{task}", seat);
     const spec = await sessionSpec(seat, { task: "t9", slug: "x" }, { root: ROOT, config });
@@ -1129,22 +1128,21 @@ const RUFLO = ["mcp__claude-flow__swarm_init", "mcp__claude-flow__task_create"];
 
 test("each seat requires its skills, and the orchestrating seats must make Ruflo calls", async () => {
   const expected = {
-    orchestrator: [],
-    planner: ["caveman", "writing-plans"],
-    "plan-critic": ["caveman", "anti-sycophancy"],
-    brainstorm: ["caveman", "claude-council", "anti-sycophancy"],
-    "prod-manager": ["caveman", "subagent-driven-development"],
-    "prod-backend": ["caveman", "test-driven-development", "verification-before-completion", "trailofbits-sharp-edges"],
-    "prod-ai": ["caveman", "test-driven-development", "verification-before-completion"],
-    "prod-frontend": ["caveman", "test-driven-development", "verification-before-completion", "impeccable"],
-    efficiency: ["caveman", "test-driven-development", "verification-before-completion"],
-    verification: ["caveman", "trailofbits-differential-review", "trailofbits-sharp-edges", "trailofbits-vulnerability-triage-brocards", "cloudflare-security-audit", "requesting-code-review", "verification-before-completion"],
-    integrator: ["caveman", "verification-before-completion"],
-    researcher: ["caveman"],
-    archivist: ["caveman"],
+    "orchestrator": [],
+    "planner": ["caveman", "writing-plans"],
+    "brainstorm": ["caveman", "brainstorm-team", "anti-sycophancy", "brainstorming"],
+    "prod-manager": ["caveman", "subagent-driven-development", "dispatching-parallel-agents"],
+    "prod-backend": ["caveman", "test-driven-development", "verification-before-completion", "trailofbits-sharp-edges", "dispatching-parallel-agents"],
+    "prod-info": ["caveman", "test-driven-development", "verification-before-completion", "dispatching-parallel-agents"],
+    "prod-frontend": ["caveman", "test-driven-development", "verification-before-completion", "impeccable", "dispatching-parallel-agents"],
+    "efficiency": ["caveman", "test-driven-development", "verification-before-completion"],
+    "verification": ["caveman", "trailofbits-differential-review", "trailofbits-sharp-edges", "trailofbits-vulnerability-triage-brocards", "cloudflare-security-audit", "requesting-code-review", "verification-before-completion", "dispatching-parallel-agents"],
+    "integrator": ["caveman", "verification-before-completion"],
+    "researcher": ["caveman", "research-dig"],
+    "archivist": ["caveman"],
     "chief-of-staff": ["caveman"],
   };
-  const ruflo = ["planner", "prod-manager", "prod-frontend", "prod-backend", "prod-ai", "efficiency"];
+  const ruflo = ["planner", "brainstorm", "prod-manager", "prod-backend", "prod-info", "prod-frontend", "efficiency", "verification", "integrator", "researcher", "chief-of-staff"];
   assert.deepEqual(Object.keys(expected).sort(), [...SEATS].sort());
   for (const seat of SEATS) {
     const doc = await realJson(seat);

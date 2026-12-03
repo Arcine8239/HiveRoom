@@ -24,8 +24,8 @@ A message record has one line: `task | from -> to | kind | status | files | bloc
 ## Enforcement
 Rules are enforced in layers, so they hold on any platform:
 1. **Hooks, where the platform has them** (for example a session-start hook, and edit and stop gates): block direct code reads that skipped `room read`, and handoffs without a Ruflo id.
-2. **Board validation**: `room msg send` and `room task` refuse a `handoff` or `report` with no Ruflo id, and a task leaving `queued` without one.
-3. **`room check`** in the **pre-push hook** (for `room/*` branches) and in **CI**. It fails on: a task past `queued` with no Ruflo id; a handoff whose files lack an earlier `map_read` or `file_read` event by the sender; a mandatory tool missing from `.room/tools.json`.
+2. **The gate** (`scripts/room/lib/gate.mjs`), on every platform: `room msg send` refuses a `handoff` or `report` until the proof is on record. It reads each seat's `gate` block (`.room/seats/<seat>.json`), the board (skill-load events, map-read events, subagent rows, earlier reports), Ruflo's own store in the checkout (`.claude-flow/`: the task id must be real; team seats need a swarm, agents and tagged sub-tasks), and the written report. It also holds every message to `.room/routes.json`. The evidence is stored on the message. `room audit` gives the chief of staff the same view of every running session. Only the orchestrator can waive a gate, with a `decision` record. See `docs/ROLES.md`.
+3. **`room check`** in the **pre-push hook** (for `room/*` branches) and in **CI**. It fails on: a task past `queued` with no Ruflo id; a handoff whose files lack an earlier `map_read` or `file_read` event by the sender; a delivery from a seat with no gate evidence (it did not go through `room msg send`); a mandatory tool missing from `.room/tools.json`.
 4. **Pre-push guard**: refuses pushes to the deploy branch except through `room ship` under the lock, and refuses force-pushes and branch deletes.
 
 ## Room View

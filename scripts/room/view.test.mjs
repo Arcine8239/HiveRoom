@@ -557,7 +557,7 @@ test("a burst of map reads never sends more than three bots walking at once", { 
   const { page, errors, close } = await open();
   try {
     await page.evaluate(() => {
-      const ids = ["fe1", "fe2", "orc", "be1", "be2", "be3", "ai1", "ai2", "vf", "rs"];
+      const ids = ["fe1", "fe2", "orc", "be1", "be2", "be3", "info1", "info2", "vf", "rs"];
       ids.forEach((id, i) => window.__fakeBoard.put("events", `${id}-burst`, { agent: id, kind: "map_read", detail: { scope: "x" }, at: new Date(Date.now() + i).toISOString() }));
     });
     let most = 0;

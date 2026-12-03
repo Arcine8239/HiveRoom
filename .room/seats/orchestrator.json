@@ -16,5 +16,10 @@
       "name": "Orchestrator",
       "model": "{{models.orchestrator.lead}}"
     }
-  ]
+  ],
+  "gate": {
+    "needs": [
+      "playbook"
+    ]
+  }
 }

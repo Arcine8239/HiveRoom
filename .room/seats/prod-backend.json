@@ -7,13 +7,28 @@
     "trailofbits-sharp-edges",
     "caveman",
     "test-driven-development",
-    "verification-before-completion"
+    "verification-before-completion",
+    "systematic-debugging",
+    "api-design-principles",
+    "architecture-patterns",
+    "supabase-postgres-best-practices",
+    "sql-optimization-patterns",
+    "database-migration",
+    "auth-implementation-patterns",
+    "mcp-builder",
+    "executing-plans",
+    "receiving-code-review",
+    "error-handling-patterns",
+    "source-driven-development",
+    "trailofbits-property-based-testing",
+    "dispatching-parallel-agents"
   ],
   "required": [
     "caveman",
     "test-driven-development",
     "verification-before-completion",
-    "trailofbits-sharp-edges"
+    "trailofbits-sharp-edges",
+    "dispatching-parallel-agents"
   ],
   "requiredTools": [
     "mcp__claude-flow__swarm_init",
@@ -43,5 +58,10 @@
       "model": "{{models.prod-backend.scout}}",
       "narrow": true
     }
-  ]
+  ],
+  "gate": {
+    "team": 2,
+    "mapReads": 2,
+    "impactReads": 1
+  }
 }

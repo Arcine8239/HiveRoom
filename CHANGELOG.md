@@ -4,6 +4,31 @@ All notable changes to HiveRoom are listed here, newest first. The format follow
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+The room is now run like a sports team, and each position is enforced. See `docs/ROLES.md`.
+
+### Added
+- **The gate.** `room msg send` refuses a handoff or report until the proof is on record: the seat's skills were loaded, its Ruflo task is real, a team seat has a Ruflo swarm with enough agents and tagged sub-tasks and a board row per subagent, it read the code through the code map, its written report has every section, and the steps before it happened. Works on every AI tool. `room gate check` shows a seat what is missing; only the orchestrator can waive a gate (`room gate waive`), on the record.
+- **Routes.** `.room/routes.json` and `room msg send` enforce who may message whom. Only the chief of staff reaches the orchestrator; prod teams go to the prod manager.
+- **`room audit`** for the chief of staff: every running session's skills, Ruflo team, board rows and code-map reads, with `--nudge` to tell the ones that are off.
+- **Playbooks.** The orchestrator writes the strategy for each request (`room playbook new`); a full-lane task cannot be handed over without one.
+- **`room skill load`**, **`room ruflo init | task | agent`** (Ruflo on platforms without its MCP tools), and **`room read --impact | --explain | --path`** (what depends on a change, and how parts connect).
+- **The brainstorm panel and the research team.** `brainstorm-team` (a lead and at least four lens agents; ideas and critique) and `research-dig` (a lead and at least three scouts; at least eight dated sources; keeps digging until the answer stops changing).
+- **33 more vendored skills** so each team has expert knowledge (frontend, backend and data, information science, verification, planning). See `THIRD-PARTY-NOTICES.md`.
+- `docs/ROLES.md`; new message kinds `request`, `decision`, `nudge`.
+
+### Changed
+- **Orchestrator** is the head coach: it sets the strategy (the playbook), rules on what comes back to it, talks to the user, and messages only the chief of staff. **Chief of staff** is the coach on the field: every seat's first contact, runs the route, audits tool use. **Planner** always goes research, then brainstorm, then the plan, then a critique.
+- Every prod session, verification and the researcher and brainstorm seats work as a Ruflo team of subagents; a task handed to a session can be larger.
+- The **AI layer** team is now **information science** (`prod-info`): AI features, search, data pipelines, analytics. The **plan critic** seat is folded into the brainstorm seat's critique job. `room maintain apply` renames these in an older `room.config.json` and now also updates seat files you have not edited.
+- A plain-question `room read` no longer forces the first word as the starting point.
+
+### Upgrade notes
+- **From 0.2.x, update once by hand** (the 0.2 updater does not know about the seat files; from 0.3.0 on, every release is applied by its own updater): `git clone --depth 1 --branch v0.3.0 https://github.com/Arcine8239/HiveRoom.git /tmp/hiveroom-0.3 && ROOM_ROOT="$PWD" node /tmp/hiveroom-0.3/scripts/room/maintain.mjs apply --room` from your project, on a clean working tree. It works on its own branch, runs your tests and rolls back if they fail, as always. If you run `room maintain apply` from 0.2.x instead, it fails its tests and rolls back: nothing breaks.
+- A room running during the upgrade should be closed first (`/room-end`): the seat list and the message rules change.
+- Messages can no longer be written with `room board set`; use `room msg send`.
+
 ## [0.2.1] - 2026-11-26
 
 ### Fixed

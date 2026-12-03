@@ -1,0 +1,18 @@
+{
+  "_comment": "Who may message whom (`room msg send` checks it). The first name is the seat's first point of contact. The orchestrator (head coach) hears only from the chief of staff; prod teams go to the prod manager (captain); everyone else goes to the chief of staff (coach). The planner may ask its own team (researcher, brainstorm) directly.",
+  "routes": {
+    "orchestrator": ["chief-of-staff"],
+    "chief-of-staff": ["orchestrator", "planner", "researcher", "brainstorm", "prod-manager", "verification", "integrator", "efficiency", "archivist"],
+    "planner": ["chief-of-staff", "researcher", "brainstorm"],
+    "researcher": ["chief-of-staff", "planner", "brainstorm", "prod-manager"],
+    "brainstorm": ["chief-of-staff", "planner", "researcher", "prod-manager"],
+    "prod-manager": ["chief-of-staff", "prod-frontend", "prod-backend", "prod-info", "researcher", "brainstorm"],
+    "prod-frontend": ["prod-manager", "chief-of-staff"],
+    "prod-backend": ["prod-manager", "chief-of-staff"],
+    "prod-info": ["prod-manager", "chief-of-staff"],
+    "verification": ["chief-of-staff"],
+    "integrator": ["chief-of-staff"],
+    "efficiency": ["chief-of-staff"],
+    "archivist": ["chief-of-staff"]
+  }
+}

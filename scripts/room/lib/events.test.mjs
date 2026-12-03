@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { EVENT_KINDS, formatEvent, parseEvents } from "./events.mjs";
 
 test("the event kinds are the five the board knows", () => {
-  assert.deepEqual(EVENT_KINDS, ["map_read", "file_read", "message", "state", "deploy"]);
+  assert.deepEqual(EVENT_KINDS, ["map_read", "file_read", "message", "state", "deploy", "skill", "ruflo"]);
 });
 
 test("formatEvent is ROOM_EVENT, one space, then one line of JSON", () => {

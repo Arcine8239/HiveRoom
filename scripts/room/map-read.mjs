@@ -44,7 +44,8 @@ const WAIT_MS = 10_000;
 const WAIT_TRIES = 18;
 const MAX_FOLDER_FILES = 60;
 const MAX_OPEN = 8;
-const USAGE = "usage: map-read --agent <id> <scope>";
+const MODES = ["query", "impact", "explain", "path"];
+const USAGE = "usage: map-read --agent <id> [--mode impact|explain|path] [--depth N] <scope>";
 const WAITING = "room: the map is still building; waiting…";
 /** The stale warning; `changed` is the list of changed code paths, or null when none are known. */
 const staleWarning = (changed) =>
@@ -68,18 +69,27 @@ export function graphifyEnv(env) {
 /** `{agent, scope}` from the command line, or null if either is missing (or a scope word looks like a flag meant for Graphify). */
 function parseArgs(argv) {
   let agent = null;
+  let mode = "query";
+  let depth = null;
   const scope = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--agent") {
       agent = argv[++i] ?? null;
       if (!agent || agent.startsWith("-")) return null;
+    } else if (argv[i] === "--mode") {
+      mode = argv[++i] ?? "";
+      if (!MODES.includes(mode)) return null;
+    } else if (argv[i] === "--depth") {
+      depth = argv[++i] ?? "";
+      if (!/^[1-9]$/.test(depth)) return null;
     } else if (argv[i].startsWith("-")) {
       return null;
     } else {
       scope.push(argv[i]);
     }
   }
-  return agent && scope.length ? { agent, scope } : null;
+  if (mode === "path" && scope.length !== 2) return null;
+  return agent && scope.length ? { agent, scope, mode, depth } : null;
 }
 
 /** A code file: a known extension, and not under docs/. */
@@ -167,7 +177,31 @@ export async function run(argv, deps) {
   let files;
   let noMatch = false;
   let open = null;
-  if (await deps.isDir(seed)) {
+  if (args.mode !== "query") {
+    // The dependency views. impact = what depends on X (`graphify affected`: reverse traversal); explain = X and its neighbours;
+    // path = how A reaches B. Still read-only and offline; the same key-free environment as a query.
+    const call = args.mode === "impact" ? ["affected", scope, ...(args.depth ? ["--depth", args.depth] : [])] : args.mode === "explain" ? ["explain", scope] : ["path", args.scope[0], args.scope[1]];
+    try {
+      ({ stdout } = await deps.graphify([...call, "--graph", GRAPH_PATH]));
+    } catch (e) {
+      if (e?.exit === 3) {
+        if (e.stdout) deps.out(e.stdout.trimEnd());
+        deps.err("room: that name is in several files; ask again with one of the paths above, as <path>::<symbol>");
+        return 1;
+      }
+      if (e?.exit !== 4) {
+        deps.err(`room: the map could not be read (${firstLine(e)}); ask the archivist`);
+        return 1;
+      }
+      stdout = "";
+    }
+    const counts = new Map();
+    for (const m of stdout.matchAll(/(?:^|\s)((?:[\w@.-]+\/)*[\w@.-]+\.[A-Za-z0-9]+):L\d+/gm)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+    for (const m of stdout.matchAll(/^\s*Source:\s+(\S+)/gm)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+    files = counts.size;
+    open = openList(counts);
+    noMatch = !files && (!stdout.trim() || /no (?:node|unique node|match)|not found|No path/i.test(stdout));
+  } else if (await deps.isDir(seed)) {
     let listing;
     try {
       listing = folderListing(await deps.readGraph(), seed);
@@ -181,7 +215,9 @@ export async function run(argv, deps) {
     files = listing ? listing.shown : 0;
   } else {
     try {
-      ({ stdout } = await deps.graphify(["query", scope, "--seed", seed, "--graph", GRAPH_PATH]));
+      // a path or a symbol leads the traversal (--seed); a plain question ("how does the store lock") lets Graphify pick where to start
+      const question = args.scope.length > 1 && !/[\/.:]/.test(seed);
+      ({ stdout } = await deps.graphify(["query", scope, ...(question ? [] : ["--seed", seed]), "--graph", GRAPH_PATH]));
     } catch (e) {
       deps.err(`room: the map could not be read (${firstLine(e)}); ask the archivist`);
       return 1;
@@ -195,11 +231,11 @@ export async function run(argv, deps) {
 
   if (stdout) deps.out(stdout);
   if (open) deps.out(open);
-  const event = { agent: args.agent, kind: "map_read", detail: { scope, files, ktok: Math.ceil(stdout.length / 4 / 1000), stale }, at: now.toISOString() };
+  const event = { agent: args.agent, kind: "map_read", detail: { scope, files, ktok: Math.ceil(stdout.length / 4 / 1000), stale, ...(args.mode !== "query" ? { mode: args.mode } : {}) }, at: now.toISOString() };
   deps.out(formatEvent(event));
   deps.out(`ROOM_EVENT_WRITE ${JSON.stringify({ collection: "events", doc_id: `${event.agent}-${event.at}`, data: event })}`);
   if (noMatch) {
-    deps.err(`room: the map has no node for ${seed}; try a path the map knows, or ask the archivist`);
+    deps.err(`room: the map has no node for ${args.mode === "query" ? seed : scope}; try a path the map knows, or ask the archivist`);
     return 1;
   }
   return 0;
@@ -212,7 +248,11 @@ function spawnGraphify(args) {
       execFile(command, args, { cwd: ROOT, env: graphifyEnv(process.env), maxBuffer: 16 * 1024 * 1024, timeout: 120_000 }, (error, stdout, stderr) => {
         if (!error) return resolve({ stdout });
         if (error.code === "ENOENT") return reject(error);
-        reject(new Error(String(stderr).trim().split("\n")[0] || `graphify stopped with ${error.code ?? error.signal}`));
+        // exit 3 = the name matches several nodes (the candidates are on stdout or stderr); exit 4 = it matches none
+        const e = new Error(String(stderr).trim().split("\n")[0] || `graphify stopped with ${error.code ?? error.signal}`);
+        e.exit = error.code;
+        e.stdout = `${stdout ?? ""}${stderr ?? ""}`;
+        reject(e);
       });
     });
   return start("graphify").catch((e) => {

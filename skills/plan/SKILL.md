@@ -1,11 +1,11 @@
 ---
 name: plan
-description: Write a scoped build plan, have the plan critic attack it, and get the user to check it before any building starts. Use when a request is big, touches several areas, or touches anything risky (auth, user data, database, keys, deploy settings).
+description: Write a scoped build plan, have a brainstorm panel attack it, and get the user to check it before any building starts. Use when a request is big, touches several areas, or touches anything risky (auth, user data, database, keys, deploy settings).
 ---
 
 # Plan
 
-Plan, verify, then build. A plan is short, split into tasks small enough for one team, and checked by two readers: the plan critic and the user.
+Plan, verify, then build. A plan is short, split into tasks small enough for one team, and checked by two readers: a critique panel and the user.
 
 ## Steps
 1. **Read the request** with the user's exact words. If a brainstorm exists, start from its recommendation.
@@ -19,7 +19,7 @@ Plan, verify, then build. A plan is short, split into tasks small enough for one
    - **Risks and protected items.** Anything touching a protected resource is marked, with the seat allowed to change it and the user's go needed.
    - **Rollback.** How to undo each task.
    - **Checks.** The commands that must pass (`repoChecks`).
-5. **Plan critic.** Send the plan to the plan critic seat (deep tier). It must list what will go wrong: missing cases, wrong order, hidden coupling, security, cost. Answer each point in the plan or change the plan. Repeat until it has no open blocker.
+5. **Critique.** Send the plan to the brainstorm seat for a critique (`--stage critique`; outside a room, run the critique job of `brainstorm-team` yourself). It must list what will go wrong: missing cases, wrong order, hidden coupling, security, cost. Answer each point in the plan or change the plan. Repeat until it has no open blocker.
 6. **Show the user** a plain summary: goal, tasks in one line each, risks, cost and time guess, and what you need from them. Ask: "Shall I go ahead?" Nothing is built before the user says go.
 7. **Hand off** each task through `room-handoff` to the chief of staff / prod manager with `--ruflo`. `room task create ... --lane full --ruflo <id>` for each.
 

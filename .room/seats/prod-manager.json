@@ -5,11 +5,14 @@
   "alwaysOn": false,
   "skills": [
     "caveman",
-    "subagent-driven-development"
+    "subagent-driven-development",
+    "executing-plans",
+    "dispatching-parallel-agents"
   ],
   "required": [
     "caveman",
-    "subagent-driven-development"
+    "subagent-driven-development",
+    "dispatching-parallel-agents"
   ],
   "requiredTools": [
     "mcp__claude-flow__swarm_init",
@@ -34,5 +37,11 @@
       "name": "Helper",
       "model": "{{models.prod-manager.helpers}}"
     }
-  ]
+  ],
+  "gate": {
+    "mapReads": 1,
+    "needs": [
+      "plan"
+    ]
+  }
 }

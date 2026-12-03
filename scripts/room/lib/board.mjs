@@ -11,19 +11,21 @@ export const MODELS = ["deep", "standard", "light", "human"];
 // `wrap-up` is the orchestrator's call to close the room (.room/rules.md, "Wrapping up"); the other five are the everyday kinds.
 /** Message kinds that must carry a Ruflo task id. */
 export const RUFLO_KINDS = ["handoff", "report"];
-export const KINDS = ["handoff", "question", "reply", "report", "blocker", "wrap-up"];
+// `request` asks another seat for work (the planner asking for research); `decision` is the orchestrator's ruling (and carries a gate waiver);
+// `nudge` is the chief of staff telling a session what its audit found.
+export const KINDS = ["handoff", "question", "reply", "report", "blocker", "wrap-up", "request", "decision", "nudge"];
 
 /** Per collection: the fields a document must have, the fields that must be one of a fixed list, and (where a seat writes more than the
  * required fields) the extra fields that may be there. The Room View's build copies these into the page, so the page skips exactly the
  * documents `validateDoc` would refuse. */
 export const SCHEMAS = {
   // The orchestrator adds `request` and `userWords` when it writes a task. `rufloTask` is the Ruflo task id; a task past `queued` needs one (checked by `room check`).
-  tasks: { required: ["id", "title", "seat", "status", "branch", "plan", "userApproved", "lane"], optional: ["request", "userWords", "rufloTask"], oneOf: { lane: ["full", "fast"] } },
-  messages: { required: ["task", "from", "to", "kind", "body"], optional: ["rufloTask", "files", "at", "ack"], oneOf: { kind: KINDS } },
+  tasks: { required: ["id", "title", "seat", "status", "branch", "plan", "userApproved", "lane"], optional: ["request", "userWords", "rufloTask", "playbook"], oneOf: { lane: ["full", "fast"] } },
+  messages: { required: ["task", "from", "to", "kind", "body"], optional: ["rufloTask", "files", "at", "ack", "stage", "evidence", "waive"], oneOf: { kind: KINDS } },
   sessions: { required: ["id", "seat", "task", "agents", "started", "state"], oneOf: {} },
   // A lead's subagent row names its lead in `parent` and its role in `name`. `state` is working, waiting, resting or done (closed also ends it)
   // but is not listed here: the Room View reads this schema, and a row with an odd state must still show as unknown, not vanish.
-  agents: { required: ["id", "seat", "model", "session", "state", "activity"], optional: ["parent", "name"], oneOf: { model: MODELS } },
+  agents: { required: ["id", "seat", "model", "session", "state", "activity"], optional: ["parent", "name", "task"], oneOf: { model: MODELS } },
   events: { required: ["agent", "kind", "detail", "at"], oneOf: { kind: EVENT_KINDS } },
   findings: { required: ["task", "source", "severity", "status"], oneOf: { source: ["verification", "lab"] } },
   costs: { required: ["session", "tokens", "estCostUsd", "date"], oneOf: {} },

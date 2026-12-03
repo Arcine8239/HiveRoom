@@ -10,7 +10,20 @@
     "cloudflare-security-audit",
     "caveman",
     "requesting-code-review",
-    "verification-before-completion"
+    "verification-before-completion",
+    "code-review-excellence",
+    "trailofbits-fp-check",
+    "trailofbits-variant-analysis",
+    "trailofbits-property-based-testing",
+    "trailofbits-agentic-actions-auditor",
+    "webapp-testing",
+    "e2e-testing-patterns",
+    "wcag-audit-patterns",
+    "accessibility-engineering",
+    "auth-implementation-patterns",
+    "llm-evaluation",
+    "supabase-postgres-best-practices",
+    "dispatching-parallel-agents"
   ],
   "required": [
     "caveman",
@@ -19,7 +32,8 @@
     "trailofbits-vulnerability-triage-brocards",
     "cloudflare-security-audit",
     "requesting-code-review",
-    "verification-before-completion"
+    "verification-before-completion",
+    "dispatching-parallel-agents"
   ],
   "clis": [
     "rtk"
@@ -47,5 +61,14 @@
       "name": "Verdict",
       "model": "{{models.verification.verdict}}"
     }
-  ]
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "gate": {
+    "team": 2,
+    "mapReads": 1,
+    "impactReads": 1
+  }
 }

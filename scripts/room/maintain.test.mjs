@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { applyPlan, initManifest, latestTag, managedFiles, newer, planUpdate, readManifest } from "./maintain.mjs";
+import { createHash } from "node:crypto";
+import { applyPlan, initManifest, latestTag, managedFiles, migrateConfig, newer, planUpdate, readManifest } from "./maintain.mjs";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "maint-"));
 const put = (root, f, text) => (mkdirSync(join(root, f, ".."), { recursive: true }), writeFileSync(join(root, f), text));
@@ -67,4 +68,28 @@ test("the CLI exposes maintain and it never touches the board", () => {
   const src = readFileSync(new URL("./maintain.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(src, /Store|msg send|board set|git push/);
   assert.match(readFileSync(new URL("./room.mjs", import.meta.url), "utf8"), /case "maintain"/);
+});
+
+test("a file that became managed later is updated or removed when it still matches a released version, and kept when you edited it", () => {
+  const root = tmp(), up = tmp();
+  const hash = (t) => createHash("sha256").update(t).digest("hex");
+  put(root, ".room/seats/planner.md", "released planner");
+  put(root, ".room/seats/plan-critic.md", "released critic");
+  put(root, ".room/rules.md", "my own rules");
+  put(up, ".room/seats/planner.md", "new planner");
+  put(up, ".room/rules.md", "new rules");
+  put(up, "scripts/maintain/known-hashes.json", JSON.stringify({ files: { ".room/seats/planner.md": [hash("released planner")], ".room/seats/plan-critic.md": [hash("released critic")], ".room/rules.md": [hash("released rules")] } }));
+  const plan = planUpdate({ root, upstream: up, manifest: { version: "0.2.1", files: {} } });
+  assert.deepEqual(plan.update, [".room/seats/planner.md"]);
+  assert.deepEqual(plan.remove, [".room/seats/plan-critic.md"]);
+  assert.deepEqual(plan.conflict, [".room/rules.md"]);
+});
+
+test("an older room.config.json is brought forward: prod-ai becomes prod-info, plan-critic goes, the researcher gets scouts", () => {
+  const cfg = { models: { "prod-ai": { lead: "standard" }, "plan-critic": { lead: "deep" }, researcher: { lead: "standard", trimmer: "light" } }, areas: { "prod-ai": ["ai/"] } };
+  assert.equal(migrateConfig(cfg).length, 4);
+  assert.deepEqual(cfg.areas, { "prod-info": ["ai/"] });
+  assert.deepEqual(cfg.models.researcher.scouts, "standard");
+  assert.ok(!cfg.models["plan-critic"] && !cfg.models["prod-ai"]);
+  assert.deepEqual(migrateConfig(cfg), []);
 });

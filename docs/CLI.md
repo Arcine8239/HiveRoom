@@ -48,6 +48,18 @@ Writes a `messages` record, body `task | from -> to | kind | status | files | bl
 ## Launching and viewing
 `room spawn <seat> --task t17 --slug x [--create-branch] [--launcher claude|codex|gemini|aider|opencode|manual] [--brief-file f] [--user-words-file f]` builds the seat prompt (seat file + rules + brief), starts it with the launcher in `launchers.json`, registers the session. `manual` prints the prompt to paste into any chat.
 `room seat activate|prompt|check|session|link-skills <seat>`, `room ship merge|rollback|sync-work` (deploy lock required), `room view [--port 4747] [--open]` (Room View + message board).
+## Proof and the gate
+
+- `room skill load <name> [--agent <id>] [--quiet]`: print a skill and record that the agent loaded it. `room skill list`: the skills in `skills/`.
+- `room ruflo init | task "<what>" --task <board task> [--type T] | agent <name> [--type T] | assign <ruflo task> --to <ruflo agent> | status | sync`: the Ruflo CLI for platforms without its MCP tools. Both write `.claude-flow/`, which the gate reads. Ruflo starts its own background daemon for the project on `init` (`ruflo daemon stop` ends it); its runtime files are git-ignored. `sync` posts the counts to the board for the audit.
+- `room read --impact <file-or-symbol> [--depth N]` (what depends on it), `--explain <symbol>`, `--path <A> <B>`: the code map's dependency views. A name in several files is asked again as `<path>::<symbol>`.
+- `room playbook new <task> [--title T] [--user-words-file F]`: the orchestrator's strategy template; `room task playbook <task> <file>` puts it on the task.
+- `room gate check --task <id> --from <agent> [--to <seat>] [--kind handoff|report] [--ruflo <id>] [--stage S] [--files a,b]`: a dry run of the delivery gate.
+- `room gate waive --task <id> --seat <seat> --gate <skills|ruflo|team|reads|needs|report> --reason <why> --from <orchestrator agent>`: the orchestrator only; writes a `decision` on the board.
+- `room audit [--nudge] [--from <agent>] [--json]`: every running session's proof (skills, Ruflo, team rows, map reads, quiet minutes). Exit 1 when a session is off. `--nudge` messages each one.
+- `room msg send` runs the gate for `handoff` and `report` (and the routes for every kind), stores the evidence on the message, and takes `--stage` (brainstorm: `ideas` or `critique`). Kinds: `handoff`, `request`, `report`, `question`, `reply`, `blocker`, `decision`, `nudge`, `wrap-up`. Messages cannot be written with `room board set`.
+- Seat gates live in `.room/seats/<seat>.json` under `gate`: `team`, `mapReads`, `impactReads`, `needs` (`research`, `ideas`, `critique`, `plan`, `playbook`), `report` (`dir`, `heads`, `minLinks`). Routes: `.room/routes.json`.
+
 `room maintain` keeps your copy current (`scripts/room/maintain.mjs`). It writes files only, never the board.
 - `check [--no-network]`: report newer HiveRoom release, Ruflo/Graphify pins, vendored skills behind upstream; writes `.room/maintain/report-<date>.md`.
 - `apply [--room] [--tools] [--dry]`: new branch `room/maintain-<date>`; copies a newer release over files you have not edited (edited ones go to `.room/maintain/incoming/`), bumps the pins; runs `node --test` and `repoChecks`; rolls back on failure. Needs a clean git tree. Never pushes.

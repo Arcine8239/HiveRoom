@@ -7,13 +7,29 @@
     "ui-ux-pro-max",
     "caveman",
     "test-driven-development",
-    "verification-before-completion"
+    "verification-before-completion",
+    "systematic-debugging",
+    "frontend-design",
+    "frontend-ui-engineering",
+    "accessibility-engineering",
+    "wcag-audit-patterns",
+    "webapp-testing",
+    "e2e-testing-patterns",
+    "react-state-management",
+    "nextjs-app-router-patterns",
+    "executing-plans",
+    "receiving-code-review",
+    "error-handling-patterns",
+    "source-driven-development",
+    "trailofbits-property-based-testing",
+    "dispatching-parallel-agents"
   ],
   "required": [
     "caveman",
     "test-driven-development",
     "verification-before-completion",
-    "impeccable"
+    "impeccable",
+    "dispatching-parallel-agents"
   ],
   "requiredTools": [
     "mcp__claude-flow__swarm_init",
@@ -37,5 +53,10 @@
       "name": "Frontend helper",
       "model": "{{models.prod-frontend.helpers}}"
     }
-  ]
+  ],
+  "gate": {
+    "team": 2,
+    "mapReads": 2,
+    "impactReads": 1
+  }
 }

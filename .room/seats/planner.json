@@ -5,7 +5,10 @@
   "alwaysOn": true,
   "skills": [
     "caveman",
-    "writing-plans"
+    "writing-plans",
+    "architecture-patterns",
+    "api-design-principles",
+    "source-driven-development"
   ],
   "required": [
     "caveman",
@@ -24,5 +27,27 @@
       "name": "Planner",
       "model": "{{models.planner.lead}}"
     }
-  ]
+  ],
+  "gate": {
+    "mapReads": 2,
+    "needs": [
+      "research",
+      "ideas",
+      "critique"
+    ],
+    "report": {
+      "dir": "docs/room/plans/",
+      "heads": [
+        "The user's exact words",
+        "Goal",
+        "Research",
+        "Brainstorm",
+        "Scope",
+        "Tasks",
+        "Risks",
+        "Critique",
+        "Done when"
+      ]
+    }
+  }
 }

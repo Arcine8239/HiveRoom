@@ -43,13 +43,16 @@ Then `room board list tasks` should answer with an empty list.
 
 ## Step 6. Check and dry run
 1. `room check --all`. It must pass. Fix what it names.
-2. Dry run: create a throwaway task and walk it through the board without building anything.
-   - `room task create --id t0 --title "dry run" --seat prod-backend --branch room/t0-dry --lane fast --ruflo dry-run`
-   - `room read README.md --agent dry`
-   - `room msg send --task t0 --from dry --to chief-of-staff --kind handoff --status ready --files README.md --blockers - --next none --ruflo dry-run`
-   - `room msg inbox --to chief-of-staff`, then `room task complete t0`.
-3. `room spawn manual` is not needed. If a real launcher is set, run `room spawn chief-of-staff --slug dry` and check `room session list`, then `room session close <id>`.
-4. Clean up the dry-run records with `room board delete`.
+2. Dry run: walk a throwaway task through the board, and see the gate work. Nothing is built.
+   - `room ruflo init`, then `room ruflo task "dry run" --task t0 --agent be1` (keep the id it prints: `<id>`).
+   - `room task create --id t0 --title "dry run" --seat prod-backend --status assigned --branch room/t0-dry --lane fast --ruflo <id>`
+   - `room msg send --task t0 --from be1 --to prod-manager --kind handoff --ruflo <id> --status ready`. **It must be refused**, with a numbered list: skills not loaded, no team, no code-map reads. That refusal is the room's enforcement; show it to the user.
+   - Now do what it names, the way a real backend session would: `room skill load <each skill it lists> --agent be1 --quiet`; `room ruflo task "part a" --task t0`, `room ruflo task "part b" --task t0`, `room ruflo agent dry-a`, `room ruflo agent dry-b`; `room agent set --id dry-a --seat prod-backend --parent be1 --task t0 --name "part a"` and the same for `dry-b`; `room read README.md --agent be1`, `room read scripts --agent be1`, `room read --impact <any code file the map knows> --agent be1`.
+   - `room gate check --task t0 --from be1 --to prod-manager --ruflo <id>` says ok; send the handoff again and it goes through. `room msg inbox --to prod-manager` shows it.
+   - `room audit` prints the proof table.
+3. If a real launcher is set, run `room spawn chief-of-staff --slug dry` and check `room session list`, then `room session close <id>`.
+4. Clean up the dry-run records with `room board delete` (tasks, messages, agents, events for `t0`).
+5. Tell the user what the dry run showed, in plain words: every seat is held to its skills, a Ruflo team and the code map before it can hand work on; `docs/ROLES.md` explains who does what.
 
 ## Step 7. Land it
 1. Commit on `room/setup` with a plain message. Show the user the file list.
@@ -59,5 +62,5 @@ Then `room board list tasks` should answer with an empty list.
 ## Never
 - Ask for or print a key value.
 - Push to the deploy branch.
-- Skip Ruflo.
+- Skip Ruflo, or skip the dry run's refused handoff: the user should see the gate work before the room opens.
 - Leave dry-run records on the board.

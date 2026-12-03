@@ -15,6 +15,7 @@ Read the board fresh. Never report from memory.
    - `room board list locks` (deploy, overnight, session-start).
    - `room msg inbox --to orchestrator --unread`, and open `blocker` and `question` messages: `room board list messages --where kind=blocker`.
    - `room board list findings` for open verification findings.
+   - `room audit` for how the room is working: which sessions have loaded their skills, are running a Ruflo team and are reading through the code map, and which are not.
 3. Write the answer in this order, short:
    - **Done:** tasks finished, with branch.
    - **In progress:** each task, who has it, how far along.

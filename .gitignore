@@ -6,3 +6,15 @@ graphify-out/
 .env
 .room/maintain/report-*.md
 .room/maintain/incoming/
+# Ruflo runtime state (tasks, agents, swarms, its daemon): local to each checkout
+.swarm/
+.claude-flow/tasks/
+.claude-flow/agents/
+.claude-flow/swarm/
+.claude-flow/policy/
+.claude-flow/metrics/
+.claude-flow/logs/
+.claude-flow/neural/
+.claude-flow/graph/
+.claude-flow/daemon*
+.claude-flow/harness-active-policy.json

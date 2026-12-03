@@ -4,7 +4,7 @@ HiveRoom never names a model in its rules. Seats ask for a **tier**, and `room.c
 
 | Tier | Used for | Pick |
 |---|---|---|
-| `deep` | front desk, planner, plan critic, critical manager | your vendor's most capable model |
+| `deep` | front desk, planner, brainstorm lead, critical manager | your vendor's most capable model |
 | `standard` | everything by default | the mid-size model |
 | `light` | narrow, scripted jobs only | the smallest, cheapest model |
 

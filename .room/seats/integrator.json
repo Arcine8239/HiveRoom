@@ -5,7 +5,9 @@
   "alwaysOn": false,
   "skills": [
     "caveman",
-    "verification-before-completion"
+    "verification-before-completion",
+    "database-migration",
+    "trailofbits-agentic-actions-auditor"
   ],
   "required": [
     "caveman",
@@ -22,5 +24,13 @@
       "name": "Integrator",
       "model": "{{models.integrator.lead}}"
     }
-  ]
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "gate": {
+    "impactReads": 1,
+    "mapReads": 1
+  }
 }

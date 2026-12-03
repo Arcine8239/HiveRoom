@@ -75,19 +75,20 @@ export const SEATS = [
   "chief-of-staff",
   "archivist",
   "brainstorm",
-  "plan-critic",
   "researcher",
   "efficiency",
   "prod-manager",
   "prod-frontend",
   "prod-backend",
-  "prod-ai",
+  "prod-info",
   "verification",
   "integrator",
 ];
 export const MODELS = ["deep", "standard", "light", "human"];
 /** Seats whose own tier is fixed by the room's design. */
 const REQUIRED_MODEL = { orchestrator: "deep", planner: "deep" };
+const GATE_KEYS = ["team", "mapReads", "impactReads", "needs", "report"];
+const GATE_NEEDS = ["research", "ideas", "critique", "plan", "playbook"];
 const TASK_BRANCHES = ["room/{task}", "room/fast-{task}"];
 /** A sourceRevision that means "the seat's own task branch" (made on origin before the session starts). */
 const TASK_SOURCE = "room/{task}";
@@ -239,14 +240,31 @@ export async function renderPrompt(seat, { task, userWords, brief, branch, fix }
     const calls = need.tools.length ? ` Also call ${need.tools.join(" and ")}.` : "";
     session.push(`Required skills (a hook checks your transcript): ${need.skills.join(", ") || "none"}.${calls}`);
   }
+  session.push(...gateLines(seat, doc, need.skills));
   if (task) session.push(`Task: ${task}`);
   if (branch) session.push(`Branch: ${branch}`);
   // open seats stay up (the prod manager closes only to reset: its seat file says how); every other session asks the chief of staff to archive it when done
-  if (!["orchestrator", "chief-of-staff", "planner", "prod-manager"].includes(seat)) session.push("Last act: when your work is delivered, run `room msg send --to chief-of-staff --kind reply --status idle --next \"close me <your session id>\"`.");
+  if (!["orchestrator", "chief-of-staff", "planner", "prod-manager"].includes(seat)) session.push(`Last act: when your work is delivered, run \`room msg send --task ${task ?? "-"} --from ${doc.agents?.[0]?.id ?? seat} --to chief-of-staff --kind reply --status idle --next "close me <your session id>"\`.`);
   parts.push(session.join("\n"));
   if (typeof userWords === "string" && userWords.length) parts.push(`${OWNER_WORDS_LABEL}\n${userWords}`);
   if (typeof brief === "string" && brief.length) parts.push(`## Brief\n\n${brief}`);
   return `${parts.join("\n\n")}\n`;
+}
+
+/** The seat's gate in words, from the same JSON the check reads, so the prompt and the check cannot disagree. */
+export function gateLines(seat, doc, skills) {
+  const g = doc.gate ?? {};
+  const me = doc.agents?.[0]?.id ?? seat;
+  const lines = ["", "### Your gate", "", `\`room msg send\` REFUSES your handoff or report until all of this is on record. It is checked for every seat, on every platform. Your agent id is \`${me}\`.`];
+  if (skills.length) lines.push(`- **Skills loaded and followed:** ${skills.join(", ")}. Load each one FIRST, before any other work: \`room skill load <name> --agent ${me}\` (it prints the skill and records the load).`);
+  lines.push(`- **A real Ruflo task of yours** for the work: \`room ruflo task "<what>" --task <task id> --agent ${me}\` (or the Ruflo MCP tool task_create with tags ["<task id>"]). Its id is your \`--ruflo\`. A made-up id is refused.`);
+  if (g.team) lines.push(`- **A team of at least ${g.team}, started through Ruflo:** \`room ruflo init\`, then for each teammate \`room ruflo agent <name> --type <type>\` and \`room ruflo task "<its part>" --task <task id>\` (or swarm_init, agent_spawn, task_create), run them at the same time, and give each a row on the board: \`room agent set --id <id> --seat ${seat} --parent ${me} --task <task id> --name "<its lens or part>" --activity "<doing what>"\`.`);
+  if (g.mapReads) lines.push(`- **The code map:** at least ${g.mapReads} \`room read <path-or-question> --agent ${me}\`${g.impactReads ? `, and at least ${g.impactReads} \`room read --impact <file-or-symbol> --agent ${me}\` (what depends on what you touch)` : ""}.`);
+  if (g.report) lines.push(`- **Your written report** under \`${g.report.dir}\`, named in \`--files\`, with every required section${g.report.minLinks ? ` and at least ${g.report.minLinks} sources` : ""}.`);
+  const needs = { research: "the researcher's report", ideas: "the brainstorm report (ideas)", critique: "the brainstorm critique of your plan", plan: "the planner's plan on the task record", playbook: "your playbook for the task (`room playbook new <task id>`)" };
+  if (g.needs?.length) lines.push(`- **First on the board for this task:** ${g.needs.map((n) => needs[n]).join("; ")}.`);
+  lines.push(`- Check yourself any time: \`room gate check --task <task id> --from ${me} --ruflo <id>\`. The chief of staff audits the same proof every sweep (\`room audit\`).`);
+  return lines;
 }
 
 // ---- sessionSpec
@@ -352,6 +370,19 @@ function seatJsonProblems(seat, doc, config, clis, agentOwners) {
   if (seat !== "orchestrator" && !(Array.isArray(doc.required) && doc.required.includes("caveman"))) say("required must include caveman");
   if (doc.requiredTools !== undefined && (!Array.isArray(doc.requiredTools) || !doc.requiredTools.every((n) => typeof n === "string" && TOOL_NAME.test(n)))) {
     say("requiredTools must be a list of tool names");
+  }
+
+  // the proof `room msg send` asks for before this seat may deliver (scripts/room/lib/gate.mjs)
+  if (doc.gate !== undefined) {
+    const g = doc.gate;
+    if (!g || typeof g !== "object" || Array.isArray(g)) say("gate must be an object");
+    else {
+      for (const k of Object.keys(g)) if (!GATE_KEYS.includes(k)) say(`gate.${k} is not one of ${GATE_KEYS.join(", ")}`);
+      for (const k of ["team", "mapReads", "impactReads"]) if (g[k] !== undefined && !(Number.isInteger(g[k]) && g[k] >= 0 && g[k] <= 12)) say(`gate.${k} must be a whole number from 0 to 12`);
+      if (g.needs !== undefined && !(Array.isArray(g.needs) && g.needs.every((n) => GATE_NEEDS.includes(n)))) say(`gate.needs must be a list from ${GATE_NEEDS.join(", ")}`);
+      if (g.report !== undefined && !(g.report && typeof g.report.dir === "string" && g.report.dir.endsWith("/"))) say("gate.report needs a dir that ends with /");
+      if (Number(g.team ?? 0) > 0 && (!Array.isArray(doc.agents) || doc.agents.length < 2)) say("a seat with gate.team lists its team's agents");
+    }
   }
 
   const branch = doc.outcomeBranch;

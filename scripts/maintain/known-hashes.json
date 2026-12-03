@@ -1,0 +1,148 @@
+{
+ "_comment": "sha256 of every released version of the files `room maintain` started managing in 0.3.0, so a copy installed before then can tell an untouched file from one you edited.",
+ "files": {
+  ".room/overnight.md": [
+   "e9d6127b650d8c8adce1ee33bbef4c8f82e957c6aa39f7e1348b8b7882a913c5"
+  ],
+  ".room/routes.json": [
+   "cb0578cbb329f836d4f2b0a1973f1f4c63c5f8e2cae92beacaad80446250146d"
+  ],
+  ".room/rules.md": [
+   "a4e26e67c2891213fd8bada230b8f1fb7824dd01cef0b17eddf1f7b278a97776",
+   "4156a8a8a5c130261071ab3bd4530e43bdd69054d8a36d1afac636c72380a5e1"
+  ],
+  ".room/seats/archivist.json": [
+   "cf737192079fbe9e6fdef37e2555052224ba5581dc34ee80a749a13a1c3607c3"
+  ],
+  ".room/seats/archivist.md": [
+   "c9e803d84dfdfd20826c280b53cd6474341c95dd1b1fccccddc5a08b3886a41f",
+   "ce412445791f5507b07500ad440cd47ca0ce4a4a8c94e74e92943650f913ff7b"
+  ],
+  ".room/seats/brainstorm.json": [
+   "a9bc4baab7349d17ce41246fb3649c7724cb50f5be427e63ba5b3935dab6ae61",
+   "382db6b4d0adf0b8a2dd56b954510236a61c6f742a4ce7f3ab8bad95cf68ec4f"
+  ],
+  ".room/seats/brainstorm.md": [
+   "2d2bfff0cb0eb48f318fae6594048d0081f1f4a9d0351ec70a6dbc271c819cf5",
+   "d79c83ea286cf9b7cfc590f40dc4c8839e8f7888c1fe077aa4d9085e13c0b873"
+  ],
+  ".room/seats/chief-of-staff.json": [
+   "61365177c8b4f5499ec5381d7dfa23a2896e725230fb0a84d39fff2b8fc18e1a",
+   "07e387f2725354c50131d805bfb7b20f336978b85c8db847502c94c38b5e1764"
+  ],
+  ".room/seats/chief-of-staff.md": [
+   "ab5f2128dc314aff22be312b97cc76fe1857aec3ca855b18dc4fffe8ec85b40f",
+   "c31af438fde7d6f7872d9d26be817b7e1594c2dab3141a8b03a761d227d7f9f9"
+  ],
+  ".room/seats/efficiency.json": [
+   "93991fa508e730ffebb3383d536bbda682043ceba9b7478b3e2eed9a5602bced",
+   "73d0bfa403a7ddac63e7779c173cb021dc8e3bc7949593b0696b5a0ab3a3349e"
+  ],
+  ".room/seats/efficiency.md": [
+   "292b906bcffb36ac8ad739f44a0072e8e809a107c6041d63ad72dd094b21e129",
+   "c123d78029fd1bd57716f17bcdd297c6c189ce1fa458f2375dd908bc7f2dacde"
+  ],
+  ".room/seats/integrator.json": [
+   "14234e9fb2ab2879dd5793575a1a007eeca94947b0d3cf1d80357d5a79e7a00d",
+   "d133800a7dd0a2b7e6aa715508101d4a33e060d8a5f96201c0bca7192a96da44"
+  ],
+  ".room/seats/integrator.md": [
+   "cc19dc7962ac3af69ee8d01e247fc40fe0e178b9cdd7dc8802ac8937c17fbe10",
+   "aeeac036ba95c698be01266898f2db0224d54ea2d4b5b4528eac96f588aac898"
+  ],
+  ".room/seats/orchestrator.json": [
+   "0c39ec683a5368825e17de030b4e461f666fc84db4df180237a65961dfa8fa80",
+   "a11356c066f89a659c70f60b4967f2f2781f733ab976194f45b9479840f0c4cd"
+  ],
+  ".room/seats/orchestrator.md": [
+   "ea70e6afb503b4c6e44a83d1b1e51ea8aad61d24ea82a3dc2dce2a43084e739d",
+   "f71fcee828fce478856b3b285f49e6c9628dd74b97a9f0390d64ac143e599aeb"
+  ],
+  ".room/seats/planner.json": [
+   "9197fe5be285c3c86d829e894f0dcd10e064ef8b0485175131a9e6ec9f2229cd",
+   "e6294dda9e9c70f8b89c2624b485ec97359aeba234ed092b06b6637adcad74ac"
+  ],
+  ".room/seats/planner.md": [
+   "6d5f85069eba08dd5f43e17bdacb5ed6c831af1ec4d950385be8fba52a5c44e2",
+   "b30a1ee1c90f8157664dec5ff4c42506fe1087273b02e958baeb561fc776c152"
+  ],
+  ".room/seats/prod-backend.json": [
+   "c061d3246f52c2cbad57fc2cf29ea21f6c25a599d5d2685f493859a1a3a8ae6a",
+   "f0b72a6d2fc6d4713e5a85770673304cfca19322c1e401c23e5edbbbdb183d33"
+  ],
+  ".room/seats/prod-backend.md": [
+   "8e0ff1246eb4ff4968880576b946bb75e46895d5d04c0d1e9a11bf6568d180f6",
+   "df16f703bec45c3995567f0069082c5c4bbcea536c5dac2291046e3427a99e25"
+  ],
+  ".room/seats/prod-frontend.json": [
+   "3e5b19b3531d293476f87382d311876b2d2d52bbf01790c3a43d3db322c8e169",
+   "95c2b7c559d13daf5c894e385ed0f4004266cc6f6f8a54fcb4e970c8f55db5c7"
+  ],
+  ".room/seats/prod-frontend.md": [
+   "d9d4d8f7899504e4f90b4c075402f726702a903bce0630ce7e9f652b30de69a3",
+   "4d6b95c639898dd542dea7a6f981b05a901adea4f98f95556513da7c25291cf3"
+  ],
+  ".room/seats/prod-info.json": [
+   "3af1280e8dc0c39c52017aeb4af20a9a6aa9f737a4c55aac2ba27ab95648ab3d"
+  ],
+  ".room/seats/prod-info.md": [
+   "fad444d2db05583d9d95c70430427c0013a4f41babd715423ba0ad19ef2e730a"
+  ],
+  ".room/seats/prod-manager.json": [
+   "c2cb1eb444d669442b4fbb6eb0cdcc772e834b876930783137b5f74a5057b91b",
+   "623f3615876f6c6ccdbb1a05c39754f619838703334a1c7b8c9f332299235a6b"
+  ],
+  ".room/seats/prod-manager.md": [
+   "a824036ca2ed39f82b6aee922645656d355494d97edf913ccd6a9bf7356919f2",
+   "bf09e06fea8ed2edfa772906d1f212c9d32112dc6476a622fddd2f5d7dae2127"
+  ],
+  ".room/seats/researcher.json": [
+   "02b0eaff2b816380db7f5ef8965f4ba945475586d539a641f5293310f3be24ab",
+   "6022a57d7ac6cd9747b3e8ab6a9149845464b034047376665087fca6cfde526d"
+  ],
+  ".room/seats/researcher.md": [
+   "cfe7d95646117b2abca5eaf661cea9dd47aa72377bb83878bb8107792c7a4277",
+   "98b60057795f7432d4fb77c1b898da50b6b10a2ee4cd21890572ef5e8facf854"
+  ],
+  ".room/seats/verification.json": [
+   "4c3b539543bdc71c147beb19b18db6a514cd4133983c04e08b2e9fe88c10db25",
+   "3bf27a34a320940c44142dea7006fc5e55f1ed0989fc7d523e59c9e2b4d04c3f"
+  ],
+  ".room/seats/verification.md": [
+   "d77bc6bd279c4346e1f8044b8734006968f445e0f6916644fd691c432ee18fe4",
+   "f09088606d1adf6698c30faf8d404b12f8cd3290fd31aaca57f68f0aa53b7fcf"
+  ],
+  "AGENTS.md": [
+   "568ae5b7b66e44e9cd6230d0c79fce28d14d7108572210136d719aed4656cee0",
+   "ba987461a103b026baab234114cca0aa4dc86f113ed8c9497a1dab4dd764ea65"
+  ],
+  "docs/MODELS.md": [
+   "e98d891b48a2f2fe5c15d83cacc62ce962991135c605180f83d986044c9c10c3",
+   "d68d790a89488f4e8e606d873e4204beae21d0f0aeccdd4867b12cc69ee9e0ea"
+  ],
+  "docs/ROLES.md": [
+   "c614d50f7c8166046ea6a674ce9c445f727802ec9d968a825cb018ab372534ac"
+  ],
+  "room.config.example.json": [
+   "d86d776ed5c93512bec95a475b2f37d0d9cf49a04034b62e600a4eab5704f2a4",
+   "e993c18973fa0e060812c37ebcf6072aee8ad009eba363458e84995b1a7fcb9f",
+   "8e380b865bf9a95e2103cca89d74d21afb9ebf1a48895684cc9e6f698dfb980c"
+  ],
+  "view/index.html": [
+   "04eccf3e40818e3e843975bd19c226af29b4f03bd5df2aeb845a65d2dd47fc91",
+   "e918edc5b92b1455a63438d9fc562f164648da2790be39e9ba118a0b018c515b"
+  ],
+  ".room/seats/plan-critic.json": [
+   "edb475ad533295d5bf51c58c7ca537a27932b0e0fe274b627c548f907ef65e42"
+  ],
+  ".room/seats/plan-critic.md": [
+   "c710be75f82b2b47b7fe74b8c289dccb257e5f313d3a368d4022391474ad7cdc"
+  ],
+  ".room/seats/prod-ai.json": [
+   "2a008cba190726433f124f6c2e9080c05abdd979cce113e58bd321614849c663"
+  ],
+  ".room/seats/prod-ai.md": [
+   "28517b0966e9b593fd90914750ebda08db34928a9aaf3561062e8b18445ff1ac"
+  ]
+ }
+}

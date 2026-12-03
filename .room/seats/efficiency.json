@@ -6,7 +6,9 @@
   "skills": [
     "caveman",
     "test-driven-development",
-    "verification-before-completion"
+    "verification-before-completion",
+    "receiving-code-review",
+    "error-handling-patterns"
   ],
   "required": [
     "caveman",
@@ -39,5 +41,9 @@
       "name": "Builder 2",
       "model": "{{models.efficiency.builders}}"
     }
-  ]
+  ],
+  "gate": {
+    "mapReads": 1,
+    "impactReads": 1
+  }
 }

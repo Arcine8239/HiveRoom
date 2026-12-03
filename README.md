@@ -9,7 +9,7 @@ Works with Claude Code, Codex, Gemini CLI, Aider, OpenCode, or any chat you can 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests: 379 passing](https://img.shields.io/badge/tests-385%20passing-brightgreen)
+![Tests: 399 passing](https://img.shields.io/badge/tests-399%20passing-brightgreen)
 
 <img src="docs/images/room-view.png" alt="The HiveRoom Room View: a pixel-art office where every agent sits at its team's desk, with a live message board underneath" width="860">
 
@@ -21,7 +21,7 @@ Works with Claude Code, Codex, Gemini CLI, Aider, OpenCode, or any chat you can 
 
 ## What is HiveRoom?
 
-HiveRoom turns one AI assistant into a small software team. You describe what you want in plain English to a single **orchestrator**. Behind it, specialist **seats** (a planner, a plan critic, frontend, backend and AI builders, a verifier, an integrator and more) plan the work, build it in parallel on separate git branches, test it, and ship it through one safe route.
+HiveRoom turns one AI assistant into a small software team. You describe what you want in plain English to a single **orchestrator**. Behind it, specialist **seats** work like a sports team: a head coach who sets the strategy, a coach on the field who keeps everyone on it, a planner with a researcher and a brainstorm panel, a captain running frontend, backend and information-science teams, a verifier and an integrator. They plan the work, build it in parallel on separate git branches, test it, and ship it through one safe route.
 
 The seats coordinate through a shared **board** (tasks, messages, locks) and a small command-line tool, `room`. You can watch everything happen in **Room View**, a live pixel-art office in your browser.
 
@@ -29,7 +29,8 @@ The seats coordinate through a shared **board** (tasks, messages, locks) and a s
 
 - **You talk to one seat.** Everything else is handled for you, and reported back in plain English.
 - **It works with any AI tool.** The board is plain files and git, the interface is a shell command. No vendor lock-in, and you can mix tools in one room.
-- **Real guard rails, not just advice.** Every task goes through [Ruflo](https://github.com/ruvnet/ruflo), every code read goes through [Graphify](https://pypi.org/project/graphifyy/), and a git hook and CI check enforce it.
+- **Roles that are enforced, not just described.** Every seat has a gate: the `room` command refuses its handoff until there is proof it loaded its skills, ran the work through a [Ruflo](https://github.com/ruvnet/ruflo) team, read the code through the [Graphify](https://pypi.org/project/graphifyy/) map, and that the steps before it happened. See [`docs/ROLES.md`](docs/ROLES.md).
+- **Work is done by teams.** Research is a lead with scouts, brainstorm is a lead with a panel of lenses, every build session runs its own team of subagents.
 - **Safe shipping.** Only one seat can deploy, only while holding a lock, never by force-push.
 - **Zero dependencies.** The room itself is plain Node 22 scripts.
 
@@ -41,11 +42,13 @@ The seats coordinate through a shared **board** (tasks, messages, locks) and a s
 flowchart LR
     You([You]) -->|plain English| ORC[Orchestrator]
     ORC --> COS[Chief of staff]
-    COS --> PLAN[Planner + plan critic]
+    COS --> PLAN[Planner]
+    PLAN --> RS[Researcher + scouts]
+    PLAN --> BS[Brainstorm panel]
     COS --> PM[Prod manager]
     PM --> FE[Frontend]
     PM --> BE[Backend]
-    PM --> AI[AI layer]
+    PM --> AI[Information science]
     FE & BE & AI --> VER[Verification]
     VER --> INT[Integrator]
     INT -->|deploy lock| SHIP[(main)]
@@ -56,9 +59,9 @@ flowchart LR
     BOARD --> VIEW[Room View in your browser]
 ```
 
-1. You tell the orchestrator what you want. It writes a request and waits for your **go**.
-2. The planner makes a plan and the plan critic attacks it. Big work is split across teams.
-3. Each task becomes a **Ruflo task**; teams build on their own `room/...` branches, reading code only through the **Graphify** map.
+1. You tell the orchestrator what you want. It writes a request and waits for your **go**, then writes the **playbook**: how the room will tackle it.
+2. The chief of staff runs the route. The planner asks the **researcher** for live numbers first, then the **brainstorm panel** for ideas, writes the plan, and has the panel attack it.
+3. The prod manager splits the plan across teams. Each team session breaks its task down with **Ruflo** and builds the parts in parallel with subagents, on its own `room/...` branch, reading code only through the **Graphify** map.
 4. Verification tests and attacks the result. It never fixes, it only reports.
 5. The integrator merges verified branches and deploys under the **deploy lock**, and rolls back if it fails.
 6. You get a plain-English report.
@@ -212,18 +215,19 @@ Small, safe fixes can take the **fast lane** (the efficiency seat); anything tou
 
 | Seat | Tier | What it does |
 |---|---|---|
-| **orchestrator** | deep | Your only contact. Turns your words into a request and waits for your go. |
-| **chief of staff** | standard | Routes messages, keeps the board, enforces the session cap. |
-| **planner** | deep | Turns a request into a plan split across teams. |
-| **plan critic** | deep | Attacks every plan before it goes out. |
-| **brainstorm** | standard | A council of viewpoints when there are several ways to build something. |
-| **researcher** | standard | Finds things out, with sources. Never builds. |
-| **prod manager** | standard | Runs the build teams. |
-| **frontend / backend / AI** | standard (one deep frontend lead) | Build in their own areas, on task branches. |
-| **verification** | standard | Tests and attacks finished work. Never fixes. |
+| **orchestrator** (head coach) | deep | Your only contact. Sets the strategy for each request in a playbook, makes the decisions that come back to it. Not on the field. |
+| **chief of staff** (coach on the field) | standard | Every seat's first contact. Keeps the room on the playbook, routes work, audits that sessions use their skills, Ruflo and the code map. |
+| **planner** (sport expert) | deep | Research first, then brainstorm, then the execution plan, then a critique. |
+| **researcher** (numbers person) | standard | A lead and scouts that dig the live web and report the numbers and the trend, with sources. |
+| **brainstorm** (the panel) | deep lead | A lead and a panel of lens agents: ideas for a plan, and critiques of one. |
+| **prod manager** (captain) | standard | Splits the plan into team tasks, runs the build teams, keeps the pace. |
+| **frontend / backend / information science** (players) | standard (one deep frontend lead) | Each session finishes one task with its own Ruflo team of subagents, on a task branch. |
+| **verification** | standard | Tests and attacks finished work, using the code map to find everything a change touches. Never fixes. |
 | **integrator** | standard | Merges verified branches and deploys under the lock. |
 | **efficiency** | standard | Fast lane for small, safe fixes. |
 | **archivist** | standard | Keeps logs and notes. |
+
+The full picture, who may message whom, and how it is enforced: [`docs/ROLES.md`](docs/ROLES.md).
 
 **Tiers** (`deep`, `standard`, `light`) are abstract. `room.config.json` maps each to a real model for each AI tool, so the same room runs on any of them.
 
@@ -235,12 +239,18 @@ Small, safe fixes can take the **fast lane** (the efficiency seat); anything tou
 - [`PROJECT-RULES.md`](PROJECT-RULES.md): yours, one rule per line in your exact words. The orchestrator adds to it when you set a standing rule.
 - [`.room/rules.md`](.room/rules.md): the working rules every seat follows (branches, locks, handoffs, wrap-up).
 
-## Ruflo and Graphify: always on
+## Enforced, on every AI tool
+
+`room msg send` refuses a handoff or report until the proof is on record. `room gate check` tells a seat what it is missing; `room audit` shows the chief of staff the whole room.
 
 | | What is enforced | How |
 |---|---|---|
-| **Ruflo, always** | Every task has a Ruflo task id. Every handoff and report carries it. | `room msg send` and `room task` refuse without it. `room check` fails in the pre-push hook and in CI. |
-| **Graphify only** | Seats read code only through `room read <path-or-question>`. | Claude Code: a hook blocks other reads, sub-agents included. Everywhere: `room guard` and `room check` flag handoffs for files nobody read through the map. |
+| **Skills** | Each seat loaded the skills its seat file requires. | `room skill load <name>` records it (Claude Code's Skill tool is recorded too). |
+| **Ruflo, always, as a team** | The Ruflo task id is real. Team seats have a swarm, enough agents and enough sub-tasks. | The gate reads Ruflo's own store. A made-up id is refused. |
+| **Graphify only** | Seats read code only through `room read` (and `--impact`, `--explain`, `--path`). | The gate counts map reads; Claude Code also blocks other reads with a hook; `room check` flags files nobody read through the map. |
+| **Order** | Research, then ideas, then the plan, then a critique. A playbook before any full-lane work. | The gate looks for the earlier reports on the board. |
+| **Positions** | Who may message whom. Only the chief of staff reaches the orchestrator. | `.room/routes.json`, checked on every message. |
+| **No back door** | A delivery that skipped the gate. | `room check` in the pre-push hook and CI. |
 
 ## Skills
 
@@ -254,7 +264,7 @@ Type these as slash commands in Claude Code. In other tools, open `skills/<name>
 | `overnight-build` (it decides alone and reports in the morning) | `fast-lane`, `deploy-checklist` |
 | `tool-setup` (teach the room a new tool) | `self-maintain` (keep the room current) |
 
-It also bundles design and engineering skills such as `impeccable`, `ui-ux-pro-max`, `systematic-debugging`, `test-driven-development`, `writing-plans`, and security skills from Trail of Bits and Cloudflare.
+It also bundles about 80 skills so each team has expert knowledge: design and frontend (`impeccable`, `ui-ux-pro-max`, `frontend-design`, accessibility and end-to-end testing), backend and data (API design, architecture, Postgres, migrations, auth), information science (prompts, retrieval, embeddings, evaluation), engineering method (`test-driven-development`, `systematic-debugging`, `writing-plans`, `dispatching-parallel-agents`), the room's own `brainstorm-team` and `research-dig`, and security skills from Trail of Bits and Cloudflare. Sources and licences: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ## Staying up to date (self-maintenance)
 
@@ -287,6 +297,11 @@ room task create | assign | status | list
 room msg send --task t1 --from be1 --to verification --kind handoff --ruflo <id>
 room msg inbox --to <seat>
 room read <path-or-question>       # Graphify code map
+room read --impact <file>          # what depends on it
+room skill load <name>             # load a skill (and record it)
+room ruflo init | task | agent     # Ruflo on any platform
+room gate check --task t1 --from be1   # what am I missing?
+room audit --nudge                 # is every session using its tools?
 room check                         # the rules, as a check
 room spawn <seat>                  # start a seat
 room view --open                   # Room View

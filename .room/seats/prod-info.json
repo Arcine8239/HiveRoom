@@ -1,0 +1,59 @@
+{
+  "seat": "prod-info",
+  "model": "{{models.prod-info.lead}}",
+  "narrow": false,
+  "alwaysOn": false,
+  "skills": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion",
+    "systematic-debugging",
+    "prompt-engineering-patterns",
+    "rag-implementation",
+    "llm-evaluation",
+    "embedding-strategies",
+    "hybrid-search-implementation",
+    "mcp-builder",
+    "sql-optimization-patterns",
+    "executing-plans",
+    "receiving-code-review",
+    "error-handling-patterns",
+    "source-driven-development",
+    "trailofbits-property-based-testing",
+    "dispatching-parallel-agents"
+  ],
+  "required": [
+    "caveman",
+    "test-driven-development",
+    "verification-before-completion",
+    "dispatching-parallel-agents"
+  ],
+  "requiredTools": [
+    "mcp__claude-flow__swarm_init",
+    "mcp__claude-flow__task_create"
+  ],
+  "clis": [
+    "ponytail",
+    "rtk",
+    "ctx7"
+  ],
+  "outcomeBranch": "room/{task}",
+  "sourceRevision": "room/{task}",
+  "agents": [
+    {
+      "id": "info1",
+      "name": "Information science lead",
+      "model": "{{models.prod-info.lead}}"
+    },
+    {
+      "id": "info2",
+      "name": "Information science builder",
+      "model": "{{models.prod-info.builders}}"
+    }
+  ],
+  "gate": {
+    "team": 2,
+    "mapReads": 2,
+    "impactReads": 1
+  }
+}
